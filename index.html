@@ -179,6 +179,12 @@ body.host{overflow:hidden;font-size:clamp(14px,1.2vw,22px)}
 
 /* ================= PLAYER: phone / laptop ================= */
 body.player{font-size:17px;background:linear-gradient(180deg,#0E3540 0%,var(--night) 70%) fixed}
+.p-scene{position:sticky;top:0;z-index:5;height:38vh;min-height:210px;max-height:440px;overflow:hidden;background:radial-gradient(120% 80% at 30% 0%,#163f4b,var(--night) 70%);border-bottom:1px solid var(--line);box-shadow:0 14px 30px -18px rgba(0,0,0,.9)}
+.p-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.p-labels{position:absolute;inset:0;pointer-events:none}
+.p-labels .blabel{font-size:.68em}
+.p-labels .dock-label{font-size:1.1em}
+.blabel.mine{outline:2px solid var(--lantern);outline-offset:1px}
 .p-app{min-height:100%;max-width:560px;margin:0 auto;padding-block:max(14px,env(safe-area-inset-top,0px)) 28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
 .p-top{display:flex;align-items:center;gap:10px;font-size:.85em;color:var(--mist)}
 .p-top .me{display:flex;align-items:center;gap:7px;color:#EEF5F6;font-weight:600;min-width:0}
@@ -216,7 +222,7 @@ textarea{min-height:110px;resize:vertical}
 .wtile.placed{opacity:.32;text-decoration:line-through;box-shadow:none}
 .wtile.sending{opacity:.6}
 .wtile small{display:flex;align-items:center;justify-content:center;gap:4px;font-family:var(--f-ui);font-size:.42em;color:#6b5a3a;margin-top:4px}
-.flash{position:fixed;inset:0;pointer-events:none;background:rgba(226,85,59,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-family:var(--f-display);font-weight:800;font-size:2.2em;line-height:1;color:#fff;text-align:center;padding:24px;animation:fade 1.1s ease forwards;z-index:50}
+.flash{position:fixed;left:0;right:0;top:0;height:max(210px,min(38vh,440px));pointer-events:none;background:rgba(226,85,59,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-family:var(--f-display);font-weight:800;font-size:2.2em;line-height:1;color:#fff;text-align:center;padding:24px;animation:fade 1.1s ease forwards;z-index:50}
 .flash small{font-family:var(--f-ui);font-size:.45em;font-weight:600}
 @keyframes fade{0%,40%{opacity:1}100%{opacity:0}}
 .next-big{font-family:var(--f-hand);font-size:2.4em;line-height:1.1;color:var(--ink);background:var(--paper);border-radius:14px;padding:10px 14px;margin:6px 0;box-shadow:inset 0 -4px 0 var(--paper-edge)}
@@ -366,13 +372,21 @@ function sfx(kind){
 /* =====================================================================
    3D RIVER (host only): Three.js scene with shader waves and sampan boats
    ===================================================================== */
+function loadThree(cb){
+  if (window.THREE) return cb();
+  const s = document.createElement('script');
+  s.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+  s.onload = cb; document.head.append(s);
+}
 const START_X = -26, END_X = 22, LANE_Z = [-11.25,-6.75,-2.25,2.25,6.75,11.25];
 function waveH(x, z, t){ return 0.22*Math.sin(0.32*x + t*1.1) + 0.14*Math.sin(0.45*z - t*0.9 + 0.25*x) + 0.07*Math.sin(1.2*x + 0.7*z + t*2.1); }
-function createRiver(canvas, labelLayer){
+function createRiver(canvas, labelLayer, opts){
+  opts = opts || {};
+  const LITE = !!opts.lite;
   const T = window.THREE;
   let renderer;
-  try { renderer = new T.WebGLRenderer({ canvas, antialias:true, powerPreference:'high-performance' }); } catch(e){ return null; }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  try { renderer = new T.WebGLRenderer({ canvas, antialias:!LITE, powerPreference:'high-performance' }); } catch(e){ return null; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LITE ? 1.25 : 1.5));
   const scene = new T.Scene();
   const FOG = new T.Color('#07161C');
   scene.background = FOG; scene.fog = new T.Fog(FOG, 46, 120);
@@ -383,7 +397,7 @@ function createRiver(canvas, labelLayer){
   // ---- water: displaced plane + custom shader with lantern reflections
   const lampPos = Array.from({length:6}, () => new T.Vector3(0,-50,0));
   const lampCol = BOATS.map(b => new T.Color(b.color));
-  const waterGeo = new T.PlaneGeometry(190, 120, 190, 110); waterGeo.rotateX(-Math.PI/2);
+  const waterGeo = LITE ? new T.PlaneGeometry(190, 120, 120, 72) : new T.PlaneGeometry(190, 120, 190, 110); waterGeo.rotateX(-Math.PI/2);
   const waterMat = new T.ShaderMaterial({
     uniforms:{ uTime:{value:0}, uCam:{value:new T.Vector3()}, uDeep:{value:new T.Color('#06202A')}, uShallow:{value:new T.Color('#1C5A68')},
       uMoonDir:{value:new T.Vector3(-0.5,0.55,-0.67).normalize()}, uFog:{value:FOG}, uFogNear:{value:46}, uFogFar:{value:120},
@@ -435,7 +449,7 @@ function createRiver(canvas, labelLayer){
   const bankMat = new T.MeshStandardMaterial({ color:'#06120f', roughness:1 });
   const bank = new T.Mesh(new T.BoxGeometry(220, 3, 14), bankMat); bank.position.set(0, 0.6, -28); scene.add(bank);
   const treeMat = new T.MeshStandardMaterial({ color:'#071a16', roughness:1 });
-  for (let i = 0; i < 60; i++){
+  for (let i = 0; i < (LITE ? 34 : 60); i++){
     const hgt = 2 + Math.random()*4, tr = new T.Mesh(new T.ConeGeometry(0.7 + Math.random()*1.1, hgt, 6), treeMat);
     tr.position.set(-100 + i*3.4 + Math.random()*2, 2 + hgt/2, -26 - Math.random()*8); scene.add(tr);
   }
@@ -525,7 +539,7 @@ function createRiver(canvas, labelLayer){
 
   // ---- camera modes
   const camRace = { pos:new T.Vector3(0, 33, 27), look:new T.Vector3(0, 0, 4.5) };
-  let mode = 'calm', showLabels = false, camPos = camRace.pos.clone(), camLook = camRace.look.clone();
+  let mode = 'calm', showLabels = false, followIdx = -1, camPos = camRace.pos.clone(), camLook = camRace.look.clone();
   function fit(){
     const w = canvas.clientWidth || innerWidth, hgt = canvas.clientHeight || innerHeight;
     renderer.setSize(w, hgt, false); camera.aspect = w / hgt;
@@ -533,7 +547,14 @@ function createRiver(canvas, labelLayer){
     const dist = camRace.pos.distanceTo(camRace.look);
     const halfW = 33, tanH = halfW / dist;
     const vfov = 2 * Math.atan(Math.max(tanH / camera.aspect, Math.tan(17 * Math.PI/180)));
-    camera.fov = vfov * 180 / Math.PI; camera.updateProjectionMatrix();
+    raceFov = vfov * 180 / Math.PI;
+    followFov = camera.aspect < 1 ? 62 : 46;
+    applyFov();
+  }
+  let raceFov = 36, followFov = 50;
+  function applyFov(){
+    const want = mode === 'follow' ? followFov : raceFov;
+    if (Math.abs(camera.fov - want) > .01){ camera.fov = want; camera.updateProjectionMatrix(); }
   }
   fit(); addEventListener('resize', fit);
 
@@ -542,15 +563,22 @@ function createRiver(canvas, labelLayer){
   function place(el, x, y, z){
     proj.set(x, y, z).project(camera);
     if (proj.z > 1){ el.style.opacity = 0; return; }
-    el.style.left = ((proj.x * .5 + .5) * innerWidth) + 'px';
-    el.style.top = ((-proj.y * .5 + .5) * innerHeight) + 'px';
+    el.style.left = ((proj.x * .5 + .5) * (canvas.clientWidth || innerWidth)) + 'px';
+    el.style.top = ((-proj.y * .5 + .5) * (canvas.clientHeight || innerHeight)) + 'px';
   }
   function frame(){
     const dt = Math.min(clock.getDelta(), .05); t += dt;
     waterMat.uniforms.uTime.value = t;
     // camera
     let tp, tl;
+    applyFov();
     if (mode === 'race'){ tp = camRace.pos; tl = camRace.look; }
+    else if (mode === 'follow' && boats[followIdx]){
+      const fb = boats[followIdx], fz = LANE_Z[followIdx];
+      const portrait = camera.aspect < 1;
+      tp = portrait ? new T.Vector3(fb.x - 1.5, 12, fz + 13) : new T.Vector3(fb.x - 7, 9, fz + 11);
+      tl = portrait ? new T.Vector3(fb.x + 3, 0, fz - 1) : new T.Vector3(Math.min(fb.x + 6, END_X + 2), 0, fz - 1);
+    }
     else {
       const a = t*0.05;
       tp = new T.Vector3(Math.sin(a)*14 - 2, 17 + Math.sin(t*.13)*2, 30 + Math.cos(a)*4);
@@ -603,13 +631,15 @@ function createRiver(canvas, labelLayer){
 
   return {
     setMode(m, labelsOn){ mode = m; showLabels = !!labelsOn; },
+    setFollow(i){ followIdx = i; boats.forEach((b, k) => b.label.classList.toggle('mine', k === i)); },
+    fit,
     setIdeas(n){ ideaLanterns = Math.max(0, Math.min(MAXF - floatCount, n)); },
     sync(stateByBoat){
       BOATS.forEach((bd, i) => {
         const b = boats[i], s = stateByBoat[bd.id] || { frac:0, idle:false, won:false, crashes:0, cs:0 };
         b.idle = !!s.idle;
         b.target = START_X + s.frac*(END_X - START_X);
-        if (s.cs > (b.cs || 0)){ b.crashT = 1; burst(b.x + 1, .4, LANE_Z[i], 46, '#cfe8ff', 1); }
+        if (b.cs != null && s.cs > b.cs){ b.crashT = 1; burst(b.x + 1, .4, LANE_Z[i], 46, '#cfe8ff', 1); }
         b.cs = s.cs || 0;
         if (s.won && !b.won){ b.wonT = 1; burst(END_X, 1, LANE_Z[i], 70, bd.color, 1.3); burst(END_X, 1, LANE_Z[i], 30, '#FFE6A6', 1.6); }
         b.won = !!s.won;
@@ -808,9 +838,7 @@ function startHost(){
   root.replaceChildren(canvas, veil, labels, h('div',{class:'h-app'}, top, stage, bottom));
   let river = null;
   function bootRiver(){ if (river || !window.THREE) return; try { river = createRiver(canvas, labels); } catch(e){ river = null; } queueRender(); }
-  const three = document.createElement('script');
-  three.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
-  three.onload = bootRiver; document.head.append(three);
+  loadThree(bootRiver);
 
   const VEIL = { lobby:.72, r1_rules:.7, play:0, r_end:.8, r2_helm:.7, debrief:.82, r3_idea:.78, r3_vote:.84, r3_top:.8 };
   function syncRiver(){
@@ -829,7 +857,11 @@ function startHost(){
   }
 
   /* ---- rendering ---- */
-  function queueRender(){ if (renderQueued) return; renderQueued = true; requestAnimationFrame(() => { renderQueued = false; render(); }); }
+  function queueRender(){
+    if (renderQueued) return; renderQueued = true;
+    const run = () => { if (!renderQueued) return; renderQueued = false; render(); };
+    requestAnimationFrame(run); setTimeout(run, 120);
+  }
   function joinUrl(){ return location.origin + location.pathname + '?r=' + S.code; }
   function shortUrl(){ return location.host + location.pathname.replace('index.html','') + '?r=' + S.code; }
   function qrSvg(text){ try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize:8, margin:1, scalable:true }); } catch(e){ return ''; } }
@@ -1143,12 +1175,40 @@ function startPlayer(){
       if (x){ if (lastCs[k] != null && x.s > lastCs[k]){ try { navigator.vibrate && navigator.vibrate([120,60,160]); } catch(e){} flash(); } lastCs[k] = x.s; }
     }
     if (ST.ph !== 'r3_vote' && ST.ph !== 'r3_top') myVote = null;
+    syncRiver();
     render(true);
   }
   function flash(){ const f = h('div',{class:'flash', role:'alert'}, 'Thuyền đâm đá!', h('small',null,'Quay về vạch xuất phát')); document.body.append(f); setTimeout(() => f.remove(), 1150); }
 
   const app = h('div',{class:'p-app'});
-  root.replaceChildren(app);
+  const sceneCanvas = h('canvas',{class:'p-canvas', 'aria-hidden':'true'});
+  const sceneLabels = h('div',{class:'p-labels', 'aria-hidden':'true'});
+  const scene = h('div',{class:'p-scene', hidden:true}, sceneCanvas, sceneLabels);
+  root.replaceChildren(scene, app);
+  let river = null;
+  loadThree(() => {
+    scene.hidden = false;
+    try { river = createRiver(sceneCanvas, sceneLabels, { lite:true }); } catch(e){ river = null; }
+    if (!river){ scene.hidden = true; return; }
+    river.fit(); syncRiver();
+  });
+  function syncRiver(){
+    if (!river) return;
+    const me = ST && ST.P && ST.P[ME.pid];
+    const myBoat = me ? me[1] : ME.b;
+    const idx = BOATS.findIndex(b => b.id === myBoat);
+    const raceish = !!(ST && ST.R && (ST.ph === 'play' || ST.ph === 'r_end'));
+    river.setFollow(idx);
+    river.setMode(raceish && idx >= 0 ? 'follow' : 'calm', !!(ST && ST.ph === 'play'));
+    river.setIdeas(ST && ST.ph && ST.ph.indexOf('r3') === 0 ? (ST.I || []).length : 0);
+    const st = {};
+    for (const b of BOATS){
+      const x = raceish ? ST.R[b.id] : null;
+      st[b.id] = x ? { frac: x.d != null ? 1 : x.g/8, idle: !!x.idle, won: x.d != null, crashes: x.k, cs: x.s }
+                   : { frac:0, idle:false, won:false, crashes:0, cs:0 };
+    }
+    river.sync(st);
+  }
 
   function topBar(){
     const b = ME.b && boatOf(ME.b);
