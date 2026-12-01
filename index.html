@@ -1,0 +1,1330 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Giữ Vững Tay Lái</title>
+<meta name="description" content="Trò chơi tương tác HCM202, Nhóm 2: tư tưởng Hồ Chí Minh về vai trò lãnh đạo của Đảng.">
+<meta name="theme-color" content="#07161C">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&family=Big+Shoulders+Display:wght@700;800&family=Patrick+Hand&display=swap">
+<style>
+:root{
+  --night:#07161C; --water-deep:#0B2A33; --water:#12434F; --water-hi:#1C6170;
+  --paper:#F7EBD0; --paper-edge:#D9C08E; --ink:#1E1A14;
+  --lantern:#F2B33D; --lantern-deep:#D9831F;
+  --jade:#3FBF8F; --rock:#E2553B; --mist:#A9C6CC; --line:rgba(169,198,204,.16);
+  --panel:rgba(6,22,28,.74);
+  --f-ui:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --f-display:"Big Shoulders Display","Be Vietnam Pro",system-ui,sans-serif;
+  --f-hand:"Patrick Hand","Be Vietnam Pro",system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body,#root{height:100%}
+body{margin:0;background:var(--night);color:#EEF5F6;font-family:var(--f-ui);font-size:16px;line-height:1.5;-webkit-tap-highlight-color:transparent;caret-color:var(--lantern);scrollbar-color:var(--water-hi) transparent}
+::selection{background:var(--lantern);color:var(--ink)}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--lantern);outline-offset:3px}
+.ico{width:1.15em;height:1.15em;flex:none;display:inline-block;vertical-align:-.2em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;border:0;border-radius:12px;padding:.8em 1.25em;font-weight:800;background:var(--lantern);color:var(--ink);box-shadow:0 10px 22px -12px rgba(0,0,0,.85),inset 0 -3px 0 rgba(0,0,0,.14);transition:transform .15s ease,box-shadow .15s ease}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(1px);box-shadow:0 4px 10px -6px rgba(0,0,0,.85),inset 0 -1px 0 rgba(0,0,0,.14)}
+.btn.ghost{background:rgba(6,22,28,.6);color:#EEF5F6;border:1.5px solid var(--line);box-shadow:none;font-weight:600}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.quote{font-weight:600;color:var(--paper);text-wrap:balance}
+.quote cite{display:block;font-style:normal;font-weight:400;font-size:.78em;color:var(--mist);margin-top:.35em}
+.muted{color:var(--mist)}
+.lamp{width:.75em;height:.95em;border-radius:45% 45% 40% 40%;display:inline-block;flex:none;background:currentColor;box-shadow:0 2px 4px -1px rgba(0,0,0,.6)}
+
+/* ================= HOST: projector over a 3D river ================= */
+body.host{overflow:hidden;font-size:clamp(14px,1.2vw,22px)}
+#river{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;background:radial-gradient(120% 80% at 30% 0%,#163f4b,var(--night) 70%)}
+.veil{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(7,22,28,.94) 0%,rgba(7,22,28,.62) 45%,rgba(7,22,28,.9) 100%);opacity:var(--veil,0);transition:opacity .9s cubic-bezier(.2,.7,.2,1)}
+#labels{position:fixed;inset:0;z-index:2;pointer-events:none}
+.blabel{position:absolute;left:0;top:0;transform:translate(-50%,-100%);display:flex;align-items:center;gap:.4em;padding:.2em .65em;border-radius:999px;background:rgba(6,22,28,.78);border:1px solid var(--line);font-weight:800;font-size:.82em;white-space:nowrap;box-shadow:0 8px 18px -8px rgba(0,0,0,.7);transition:opacity .3s}
+.blabel .k{color:var(--rock);display:inline-flex;align-items:center;gap:.15em}
+.blabel.won{background:var(--jade);color:var(--ink);border-color:transparent}
+.dock-label{position:absolute;transform:translate(-50%,-100%);font-family:var(--f-display);font-weight:800;font-size:1.6em;letter-spacing:.06em;color:var(--paper);text-shadow:0 4px 14px rgba(0,0,0,.8)}
+.h-app{position:relative;z-index:3;height:100%;display:grid;grid-template-rows:auto 1fr auto;padding-block:1.4vh;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));gap:1.2vh}
+.h-top{display:flex;align-items:center;gap:.8em;flex-wrap:wrap}
+.brand{font-family:var(--f-display);font-weight:800;letter-spacing:.08em;font-size:1.35em;display:flex;align-items:center;gap:.45em;color:var(--paper)}
+.brand .ico{color:var(--lantern)}
+.spacer{flex:1}
+.pill{display:inline-flex;align-items:center;gap:.45em;padding:.3em .85em;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:.85em;white-space:nowrap}
+.pill b{letter-spacing:.12em}
+.dot{width:.6em;height:.6em;border-radius:50%;background:var(--rock);flex:none}
+.dot.on{background:var(--jade)}
+.h-stage{min-height:0;position:relative}
+.h-bottom{display:flex;gap:.7em;align-items:center;flex-wrap:wrap}
+.h-bottom .btn.primary{font-size:1.15em;padding:.75em 1.7em}
+.icon-btn{padding:.7em .8em}
+.hint{font-size:.8em;color:var(--mist)}
+.display{font-family:var(--f-display);font-weight:800;line-height:.95;letter-spacing:.01em;color:var(--paper);text-wrap:balance;margin:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 60px -30px rgba(0,0,0,.9)}
+
+.lobby{height:100%;display:grid;grid-template-columns:minmax(0,30%) minmax(0,1fr);gap:3vw;align-items:center}
+.join-card{background:var(--paper);color:var(--ink);border-radius:20px;padding:1.3em 1.3em 1.1em;text-align:center;box-shadow:0 30px 60px -28px rgba(0,0,0,.95)}
+.join-card h2{margin:0;font-family:var(--f-display);font-weight:800;font-size:1.9em;line-height:1}
+.qr{background:#fff;border-radius:12px;padding:.5em;margin:.7em auto;max-width:min(100%,44vh)}
+.qr svg{display:block;width:100%;height:auto}
+.join-url{font-weight:800;font-size:1.05em;word-break:break-all;margin:.2em 0}
+.room{margin:.1em 0 0;color:#6b5a3a}
+.room b{font-family:var(--f-display);font-size:2.2em;letter-spacing:.14em;color:var(--ink);vertical-align:-.12em}
+.title{font-size:clamp(3rem,7.5vw,7.5rem)}
+.lobby .quote{font-size:1.2em;max-width:42ch;margin:.6em 0 1.4em}
+.boat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9vw}
+.boat-card{padding:.8em .9em;min-height:7em}
+.boat-card h3{margin:0 0 .45em;font-size:1.05em;display:flex;align-items:center;gap:.5em}
+.boat-card h3 .n{margin-left:auto;font-family:var(--f-display);font-size:1.5em;color:var(--lantern);font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:.3em}
+.chip{font-size:.78em;padding:.15em .6em;border-radius:999px;background:rgba(169,198,204,.12);border:0}
+.chip:hover{background:rgba(169,198,204,.22)}
+.chip.stale{opacity:.45}
+.chip.confirm{background:var(--rock);color:#fff}
+
+.rules{height:100%;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:4vw;align-items:center}
+.rules .display{font-size:clamp(2.6rem,5.5vw,5.6rem)}
+.rules .display span{display:block;color:var(--lantern);font-size:.5em;letter-spacing:.06em}
+.rules ol{margin:1.1em 0 0;padding-left:1.2em;display:grid;gap:.65em;font-size:1.2em;max-width:44ch}
+.rules li::marker{color:var(--lantern);font-weight:800}
+.callout{padding:1.6em;text-align:center}
+.callout .ico{width:3.2em;height:3.2em;color:var(--rock);stroke-width:1.6}
+.callout .display{font-size:clamp(2rem,3.6vw,3.6rem);margin-top:.3em}
+.helm-list{display:grid;gap:.5em}
+.helm-row{display:flex;align-items:center;gap:.6em;padding:.65em .95em;border-radius:14px}
+.helm-row .who{margin-left:auto;font-weight:800;display:inline-flex;align-items:center;gap:.35em}
+.helm-row .who.none{color:var(--mist);font-weight:400}
+
+.race{height:100%;display:grid;grid-template-rows:auto 1fr auto;gap:1vh}
+.race-head{display:flex;align-items:flex-start;gap:1em}
+.race-head .display{font-size:clamp(1.8rem,3vw,3.2rem);text-shadow:0 6px 24px rgba(0,0,0,.7)}
+.race-head .display span{display:block;font-size:.5em;color:var(--lantern);letter-spacing:.08em}
+.timer{margin-left:auto;font-family:var(--f-display);font-variant-numeric:tabular-nums;font-weight:800;font-size:clamp(3.4rem,7vw,7rem);line-height:.85;color:var(--paper);text-shadow:0 8px 30px rgba(0,0,0,.75)}
+.timer.low{color:var(--rock);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.55}}
+.board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.6vw}
+.bcell{padding:.55em .75em .6em;display:grid;gap:.35em;border-radius:14px}
+.bcell.idle{opacity:.35}
+.bcell.won{background:rgba(63,191,143,.2);border-color:rgba(63,191,143,.6)}
+.bcell .nm{display:flex;align-items:center;gap:.45em;font-weight:800;min-width:0}
+.bcell .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bcell .k{margin-left:auto;color:var(--rock);display:inline-flex;align-items:center;gap:.15em;font-variant-numeric:tabular-nums}
+.segs{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}
+.segs i{height:.55em;border-radius:3px;background:rgba(169,198,204,.18);transition:background .2s}
+.segs i.on{background:var(--lantern)}
+.bcell .meta{font-size:.75em;color:var(--mist);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.bcell.won .meta{color:var(--paper);font-weight:800}
+.redeal{font-size:.72em;padding:.2em .55em;border-radius:8px;border:1px solid var(--rock);background:transparent;color:var(--rock);justify-self:start}
+
+.end{height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:3vw;align-items:center}
+.end .display{font-size:clamp(2.4rem,4.5vw,4.6rem)}
+.end .display span{display:block;font-size:.45em;color:var(--lantern);letter-spacing:.08em}
+.end h3{margin:1.2em 0 .5em;font-size:.9em;color:var(--mist);font-weight:600}
+.reveal{display:flex;flex-wrap:wrap;gap:.45em}
+.tile{font-family:var(--f-hand);font-size:1.55em;line-height:1.1;background:var(--paper);color:var(--ink);border-radius:9px;padding:.22em .6em;box-shadow:0 8px 18px -10px rgba(0,0,0,.8),inset 0 -3px 0 var(--paper-edge)}
+.tile.decoy{opacity:.5;text-decoration:line-through}
+.end .quote{font-size:1.3em;margin-top:1em}
+.results{display:grid;gap:.45em;padding:1em}
+.res-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:1em;align-items:center;padding:.5em .4em;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.res-row:last-child{border-bottom:0}
+.res-row b{display:flex;align-items:center;gap:.5em}
+.res-row .ok{color:var(--jade);font-weight:800}
+.res-row .k{color:var(--rock);display:inline-flex;align-items:center;gap:.2em}
+
+.debrief{height:100%;display:grid;align-content:center;gap:3.5vh}
+.debrief .quote{font-family:var(--f-display);font-weight:800;font-size:clamp(2rem,3.6vw,3.8rem);line-height:1.02;max-width:26ch}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:2vw}
+.cmp{padding:1.2em 1.5em}
+.cmp h3{margin:0 0 .7em;font-size:1.1em;display:flex;align-items:center;gap:.5em}
+.cmp.r1 h3 .ico{color:var(--rock)}
+.cmp.r2 h3 .ico{color:var(--jade)}
+.cmp .stat{display:flex;gap:2.2em;flex-wrap:wrap}
+.cmp .num{font-family:var(--f-display);font-size:clamp(3rem,5vw,5.2rem);font-weight:800;line-height:.9;font-variant-numeric:tabular-nums}
+.cmp.r1 .num{color:#F08A74}
+.cmp.r2 .num{color:#7FE0B9}
+.cmp .lbl{color:var(--mist);font-size:.85em}
+.lessons{display:grid;grid-template-columns:1fr 1fr;gap:2vw}
+.lesson{background:var(--paper);color:var(--ink);border-radius:18px;padding:1.1em 1.3em;font-size:1.12em;box-shadow:0 24px 50px -30px rgba(0,0,0,.95)}
+.lesson b{display:block;font-family:var(--f-display);font-size:1.45em;line-height:1;margin-bottom:.35em}
+
+.r3{height:100%;display:grid;grid-template-rows:auto 1fr;gap:1.6vh;min-height:0}
+.r3-head{display:flex;gap:2em;align-items:flex-end}
+.r3 .display{font-size:clamp(2rem,3.6vw,3.8rem);max-width:30ch}
+.r3 .display span{display:block;font-size:.48em;color:var(--lantern);letter-spacing:.08em}
+.count{margin-left:auto;text-align:right;white-space:nowrap;color:var(--mist)}
+.count b{display:block;font-family:var(--f-display);font-size:3.4em;line-height:.9;color:var(--lantern);font-variant-numeric:tabular-nums}
+.pond{position:relative;overflow:auto;display:flex;flex-wrap:wrap;align-content:flex-start;gap:1em;padding:.4em .4em 1em}
+.lantern{position:relative;max-width:19em;background:radial-gradient(120% 130% at 50% 0%,#FFD98A,var(--lantern) 55%,var(--lantern-deep));color:var(--ink);border-radius:18px 18px 24px 24px;padding:.85em 1.05em .75em;border:0;text-align:left;box-shadow:0 18px 32px -16px rgba(0,0,0,.85);animation:bob 4.5s ease-in-out infinite;animation-delay:var(--d,0s)}
+.lantern p{margin:0;font-weight:600;overflow-wrap:anywhere}
+.lantern small{display:block;margin-top:.35em;opacity:.72;font-size:.75em}
+.lantern.hid{filter:grayscale(1);opacity:.35}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.votes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,24em),1fr));align-content:start;gap:.55em;overflow:auto;min-height:0;padding-right:1.2em}
+.vrow{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 3em;gap:1em;align-items:center;padding:.65em .95em;border-radius:14px;overflow:hidden}
+.vrow .bar{position:absolute;inset:0 auto 0 0;background:rgba(242,179,61,.26);transition:width .5s cubic-bezier(.2,.7,.2,1);z-index:0}
+.vrow > *:not(.bar){position:relative;z-index:1}
+.vrow p{margin:0;overflow-wrap:anywhere}
+.vrow small{color:var(--mist)}
+.vrow .c{font-family:var(--f-display);font-size:1.8em;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2vw;align-items:end}
+.pod{padding:1.3em;border-radius:20px}
+.pod.p1{background:radial-gradient(120% 120% at 50% 0%,#FFD98A,var(--lantern) 60%,var(--lantern-deep));color:var(--ink);min-height:21em;box-shadow:0 30px 60px -28px rgba(0,0,0,.9)}
+.pod.p2{min-height:16em}.pod.p3{min-height:13em}
+.pod .rank{font-family:var(--f-display);font-size:4em;font-weight:800;line-height:.85}
+.pod p{font-size:1.2em;font-weight:600;overflow-wrap:anywhere}
+.pod small{opacity:.8}
+
+/* ================= PLAYER: phone / laptop ================= */
+body.player{font-size:17px;background:linear-gradient(180deg,#0E3540 0%,var(--night) 70%) fixed}
+.p-app{min-height:100%;max-width:560px;margin:0 auto;padding-block:max(14px,env(safe-area-inset-top,0px)) 28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+.p-top{display:flex;align-items:center;gap:10px;font-size:.85em;color:var(--mist)}
+.p-top .me{display:flex;align-items:center;gap:7px;color:#EEF5F6;font-weight:600;min-width:0}
+.p-top .me span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}
+.card h1,.card h2{margin:0 0 8px;line-height:1.05;color:var(--paper);text-wrap:balance;font-family:var(--f-display);font-weight:800}
+.card h1{font-size:2.3em}
+.card h2{font-size:1.75em}
+.card h1 span,.card h2 span{display:block;font-size:.5em;color:var(--lantern);letter-spacing:.08em}
+.card p{margin:0 0 8px}
+.card .big-ico{width:44px;height:44px;color:var(--lantern);stroke-width:1.6;margin-bottom:6px}
+.field{display:grid;gap:6px;margin-bottom:14px}
+.field label,.field .lbl{font-weight:600}
+input[type=text],textarea{width:100%;font:inherit;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:rgba(0,0,0,.28);color:#fff}
+input[type=text]::placeholder,textarea::placeholder{color:#8fb0b6}
+textarea{min-height:110px;resize:vertical}
+.boat-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.boat-pick button{border:1.5px solid var(--line);background:rgba(0,0,0,.22);border-radius:14px;padding:12px 6px;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:84px}
+.boat-pick button[aria-pressed="true"]{border-color:var(--lantern);background:rgba(242,179,61,.16)}
+.full{width:100%;font-size:1.1em;padding:15px}
+.status{display:flex;align-items:center;gap:12px}
+.status .rnd{font-family:var(--f-display);font-weight:800;font-size:1.3em;color:var(--lantern);letter-spacing:.06em}
+.status .ptimer{margin-left:auto;font-family:var(--f-display);font-size:2.6em;line-height:1;font-weight:800;font-variant-numeric:tabular-nums;color:var(--paper)}
+.status .ptimer.low{color:var(--rock)}
+.ppips{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;flex:1;max-width:180px}
+.ppips i{height:8px;border-radius:3px;background:rgba(169,198,204,.2)}
+.ppips i.on{background:var(--lantern)}
+.rule-strip{display:flex;align-items:center;gap:10px;border-radius:14px;padding:11px 13px;font-weight:700;background:rgba(226,85,59,.16);border:1px solid rgba(226,85,59,.5)}
+.rule-strip .ico{color:#F08A74}
+.rule-strip.go{background:rgba(63,191,143,.14);border-color:rgba(63,191,143,.5)}
+.rule-strip.go .ico{color:#7FE0B9}
+.hand{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.wtile{font-family:var(--f-hand);font-size:1.8em;line-height:1.1;min-height:3.1em;border:0;border-radius:16px;background:var(--paper);color:var(--ink);box-shadow:0 14px 26px -14px rgba(0,0,0,.85),inset 0 -4px 0 var(--paper-edge);padding:10px;touch-action:manipulation;overflow-wrap:anywhere;transition:transform .12s ease,opacity .2s}
+.wtile:active{transform:translateY(3px) scale(.98)}
+.wtile.placed{opacity:.32;text-decoration:line-through;box-shadow:none}
+.wtile.sending{opacity:.6}
+.wtile small{display:flex;align-items:center;justify-content:center;gap:4px;font-family:var(--f-ui);font-size:.42em;color:#6b5a3a;margin-top:4px}
+.flash{position:fixed;inset:0;pointer-events:none;background:rgba(226,85,59,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-family:var(--f-display);font-weight:800;font-size:2.2em;line-height:1;color:#fff;text-align:center;padding:24px;animation:fade 1.1s ease forwards;z-index:50}
+.flash small{font-family:var(--f-ui);font-size:.45em;font-weight:600}
+@keyframes fade{0%,40%{opacity:1}100%{opacity:0}}
+.next-big{font-family:var(--f-hand);font-size:2.4em;line-height:1.1;color:var(--ink);background:var(--paper);border-radius:14px;padding:10px 14px;margin:6px 0;box-shadow:inset 0 -4px 0 var(--paper-edge)}
+.slots{display:flex;flex-wrap:wrap;gap:6px}
+.slots span{font-family:var(--f-hand);font-size:1.15em;padding:4px 9px;border-radius:9px;border:1.5px dashed rgba(169,198,204,.35)}
+.slots span.done{background:var(--jade);color:var(--ink);border-style:solid;border-color:var(--jade)}
+.slots span.nx{border-color:var(--lantern);color:var(--lantern);border-style:solid}
+.sub{margin:12px 0 6px;font-size:.85em;color:var(--mist);font-weight:600}
+.crew{display:grid;gap:8px}
+.crew-row{display:grid;gap:5px;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.22)}
+.crew-row .ws{display:flex;flex-wrap:wrap;gap:5px}
+.crew-row .ws span{font-family:var(--f-hand);font-size:1.1em;background:var(--paper);color:var(--ink);border-radius:7px;padding:1px 8px}
+.crew-row .ws span.nx{outline:3px solid var(--lantern)}
+.crew-row .ws span.dz{opacity:.45;text-decoration:line-through}
+.opt{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:rgba(0,0,0,.22);border-radius:14px;padding:13px 15px;margin-bottom:8px;overflow-wrap:anywhere}
+.opt[aria-pressed="true"]{border-color:var(--lantern);background:rgba(242,179,61,.16)}
+.opt small{display:block;color:var(--mist)}
+.won{color:#7FE0B9}
+.lost{color:#F08A74}
+.err{color:#F08A74;font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="root"><p style="padding:24px">Đang tải trò chơi…</p></div>
+<noscript><p style="padding:24px">Cần bật JavaScript để chơi.</p></noscript>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+'use strict';
+/* ================= CONFIG ================= */
+const SB_URL = 'https://pbvttxvbembwygpwmavx.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBidnR0eHZiZW1id3lncHdtYXZ4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI4MzcyMTUsImV4cCI6MjA5ODQxMzIxNX0.VtH1eqMvCaXzMUBdK4V6Bvk8ZPu6z6M6oG7_LB4cJEQ';
+const BOATS = [
+  {id:'n1', name:'Nhóm 1', color:'#F2B33D'},
+  {id:'n3', name:'Nhóm 3', color:'#F0745A'},
+  {id:'n4', name:'Nhóm 4', color:'#6FD3B0'},
+  {id:'n5', name:'Nhóm 5', color:'#8FB8FF'},
+  {id:'n6', name:'Nhóm 6', color:'#E58FD0'},
+  {id:'n7', name:'Nhóm 7', color:'#F4E27A'},
+];
+const ROUNDS = {
+  1:{ title:'Thuyền không người lái',
+      words:['giai cấp','mà không có','Đảng','lãnh đạo','thì không','làm','cách mạng','được'],
+      decoys:['nhân dân','đoàn kết','vẫn'],
+      quote:'Giai cấp mà không có Đảng lãnh đạo thì không làm cách mạng được.', src:'Hồ Chí Minh' },
+  2:{ title:'Có người cầm lái',
+      words:['Đảng có vững','cách mệnh','mới thành công','cũng như','người cầm lái','có vững','thuyền','mới chạy'],
+      decoys:['cách mạng','con tàu','người chèo'],
+      quote:'Đảng có vững, cách mệnh mới thành công, cũng như người cầm lái có vững thuyền mới chạy.', src:'Hồ Chí Minh, “Đường Kách mệnh” (1927)' },
+};
+const R3_QUESTION = 'Người cao tuổi ở địa phương bạn chưa biết dùng VNeID. Bạn đề xuất giải pháp gì?';
+const STALE_MS = 25000;
+
+/* ================= HELPERS ================= */
+const qs = new URLSearchParams(location.search);
+const IS_HOST = qs.has('host');
+const root = document.getElementById('root');
+function h(tag, attrs, ...kids){
+  const el = document.createElement(tag);
+  if (attrs) for (const k in attrs){
+    const v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'style') el.style.cssText = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()){
+    if (c == null || c === false) continue;
+    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return el;
+}
+const ICONS = {
+  anchor:'<path d="M12 22V8"/><path d="M5 12H2a10 10 0 0 0 20 0h-3"/><circle cx="12" cy="5" r="3"/>',
+  hush:'<path d="M20.5 14.9A9 9 0 0 0 9.1 3.5"/><path d="m2 2 20 20"/><path d="M5.6 5.6C3 8.3 2.2 12.5 4 16l-2 6 6-2c3.4 1.8 7.6 1.1 10.3-1.7"/>',
+  crash:'<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+  eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  lantern:'<path d="M10 2h4M12 2v2"/><rect x="6" y="4" width="12" height="15" rx="6"/><path d="M9 19v2h6v-2M6 11.5h12"/>',
+  waves:'<path d="M2 6c2 0 2 2 4 2s2-2 4-2 2 2 4 2 2-2 4-2 2 2 4 2"/><path d="M2 12c2 0 2 2 4 2s2-2 4-2 2 2 4 2 2-2 4-2 2 2 4 2"/><path d="M2 18c2 0 2 2 4 2s2-2 4-2 2 2 4 2 2-2 4-2 2 2 4 2"/>',
+  vol:'<path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.7"/>',
+  mute:'<path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>',
+  full:'<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
+  users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>',
+  boat:'<path d="M2 15h20l-3 5H5z"/><path d="M12 15V3l6 9h-6"/>',
+  arrow:'<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  back:'<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>',
+  plus:'<path d="M12 5v14"/><path d="M5 12h14"/>',
+};
+function icon(name, cls){ const s = document.createElementNS('http://www.w3.org/2000/svg','svg'); s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('aria-hidden','true'); s.setAttribute('class','ico' + (cls ? ' ' + cls : '')); s.innerHTML = ICONS[name] || ''; return s; }
+function lsGet(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } }
+function lsSet(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+function rid(n=8){ const a='abcdefghijkmnpqrstuvwxyz23456789'; const b=new Uint32Array(n); crypto.getRandomValues(b); let s=''; for (const x of b) s+=a[x%a.length]; return s; }
+function roomCode(){ const a='ABCDEFGHJKLMNPQRSTUVWXYZ'; const b=new Uint32Array(4); crypto.getRandomValues(b); let s=''; for (const x of b) s+=a[x%a.length]; return s; }
+function shuffle(arr){ const a=arr.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function clean(s, max){
+  let t = '';
+  for (const ch of String(s ?? '')){
+    const c = ch.codePointAt(0);
+    t += (c < 32 || c === 127 || (c >= 0x200b && c <= 0x200f) || (c >= 0x202a && c <= 0x202e) || c === 0xfeff) ? ' ' : ch;
+  }
+  return t.split(' ').filter(Boolean).join(' ').slice(0, max);
+}
+function fmtS(ms){ return (ms/1000).toFixed(1).replace('.', ',') + ' giây'; }
+function boatOf(id){ return BOATS.find(b => b.id === id); }
+function lamp(color){ return h('span',{class:'lamp', style:'color:'+color}); }
+function boatSvg(color){
+  const s = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  s.setAttribute('viewBox','0 0 120 64'); s.setAttribute('aria-hidden','true'); s.style.width = '58px';
+  s.innerHTML = '<path d="M4 34 Q60 50 116 30 L106 46 Q60 60 14 47 Z" fill="#7A4B2A"/><path d="M38 36 Q60 14 86 34 Z" fill="#C98B4E"/><line x1="96" y1="32" x2="96" y2="14" stroke="#3b2717" stroke-width="2"/><ellipse cx="96" cy="12" rx="6" ry="7" fill="'+color+'"/>';
+  return s;
+}
+const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY, { auth:{ persistSession:false, autoRefreshToken:false }, realtime:{ params:{ eventsPerSecond:10 } } }) : null;
+const chanDown = code => 'gvtl-' + code;
+const chanUp = code => 'gvtl-' + code + '-up';
+
+/* ================= SOUND (host) ================= */
+let AC = null, SOUND = true;
+function ac(){ if (!AC){ try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} } return AC; }
+function tone(f, d, type='sine', g=.12, when=0){
+  const a = ac(); if (!a || !SOUND) return;
+  const t = a.currentTime + when, o = a.createOscillator(), v = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(v).connect(a.destination); o.start(t); o.stop(t + d + .05);
+}
+function noise(d=.35, g=.25){
+  const a = ac(); if (!a || !SOUND) return;
+  const buf = a.createBuffer(1, Math.floor(a.sampleRate*d), a.sampleRate), ch = buf.getChannelData(0);
+  for (let i=0;i<ch.length;i++) ch[i] = (Math.random()*2-1) * (1 - i/ch.length);
+  const src = a.createBufferSource(), v = a.createGain(), f = a.createBiquadFilter();
+  f.type='lowpass'; f.frequency.value = 900; v.gain.value = g;
+  src.buffer = buf; src.connect(f).connect(v).connect(a.destination); src.start();
+}
+function sfx(kind){
+  if (kind==='step') tone(660,.09,'triangle',.07);
+  else if (kind==='crash'){ noise(.45,.3); tone(90,.35,'sawtooth',.12); }
+  else if (kind==='dock'){ [523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',.1,i*.09)); }
+  else if (kind==='end'){ tone(196,1.4,'sine',.22); tone(294,1.2,'sine',.1,.05); }
+  else if (kind==='tick') tone(1200,.05,'square',.04);
+  else if (kind==='go'){ tone(392,.15,'triangle',.12); tone(784,.3,'triangle',.12,.15); }
+}
+
+/* =====================================================================
+   3D RIVER (host only): Three.js scene with shader waves and sampan boats
+   ===================================================================== */
+const START_X = -26, END_X = 22, LANE_Z = [-11.25,-6.75,-2.25,2.25,6.75,11.25];
+function waveH(x, z, t){ return 0.22*Math.sin(0.32*x + t*1.1) + 0.14*Math.sin(0.45*z - t*0.9 + 0.25*x) + 0.07*Math.sin(1.2*x + 0.7*z + t*2.1); }
+function createRiver(canvas, labelLayer){
+  const T = window.THREE;
+  let renderer;
+  try { renderer = new T.WebGLRenderer({ canvas, antialias:true, powerPreference:'high-performance' }); } catch(e){ return null; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  const scene = new T.Scene();
+  const FOG = new T.Color('#07161C');
+  scene.background = FOG; scene.fog = new T.Fog(FOG, 46, 120);
+  const camera = new T.PerspectiveCamera(36, 16/9, 0.1, 400);
+  scene.add(new T.HemisphereLight('#3d7486', '#05090b', .75));
+  const moon = new T.DirectionalLight('#cfe2ff', .85); moon.position.set(-30, 40, -40); scene.add(moon);
+
+  // ---- water: displaced plane + custom shader with lantern reflections
+  const lampPos = Array.from({length:6}, () => new T.Vector3(0,-50,0));
+  const lampCol = BOATS.map(b => new T.Color(b.color));
+  const waterGeo = new T.PlaneGeometry(190, 120, 190, 110); waterGeo.rotateX(-Math.PI/2);
+  const waterMat = new T.ShaderMaterial({
+    uniforms:{ uTime:{value:0}, uCam:{value:new T.Vector3()}, uDeep:{value:new T.Color('#06202A')}, uShallow:{value:new T.Color('#1C5A68')},
+      uMoonDir:{value:new T.Vector3(-0.5,0.55,-0.67).normalize()}, uFog:{value:FOG}, uFogNear:{value:46}, uFogFar:{value:120},
+      uLampPos:{value:lampPos}, uLampCol:{value:lampCol} },
+    vertexShader: [
+      'uniform float uTime; varying vec3 vWorld; varying vec3 vNormal; varying float vH;',
+      'void main(){',
+      ' vec3 p = position; float t = uTime;',
+      ' float a1 = 0.32*p.x + t*1.1; float a2 = 0.45*p.z - t*0.9 + 0.25*p.x; float a3 = 1.2*p.x + 0.7*p.z + t*2.1;',
+      ' float h = 0.22*sin(a1) + 0.14*sin(a2) + 0.07*sin(a3);',
+      ' float dx = 0.0704*cos(a1) + 0.035*cos(a2) + 0.084*cos(a3);',
+      ' float dz = 0.063*cos(a2) + 0.049*cos(a3);',
+      ' p.y += h; vH = h; vNormal = normalize(vec3(-dx, 1.0, -dz));',
+      ' vec4 w = modelMatrix * vec4(p, 1.0); vWorld = w.xyz;',
+      ' gl_Position = projectionMatrix * viewMatrix * w;',
+      '}'].join(String.fromCharCode(10)),
+    fragmentShader: [
+      'uniform float uTime; uniform vec3 uCam; uniform vec3 uDeep; uniform vec3 uShallow; uniform vec3 uMoonDir; uniform vec3 uFog; uniform float uFogNear; uniform float uFogFar;',
+      'uniform vec3 uLampPos[6]; uniform vec3 uLampCol[6];',
+      'varying vec3 vWorld; varying vec3 vNormal; varying float vH;',
+      'void main(){',
+      ' vec3 n = normalize(vNormal); vec3 v = normalize(uCam - vWorld);',
+      ' float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);',
+      ' vec3 col = mix(uDeep, uShallow, clamp(vH*1.6 + 0.45, 0.0, 1.0) * 0.55);',
+      ' col = mix(col, vec3(0.13, 0.27, 0.34), fres * 0.7);',
+      ' vec3 r = reflect(-v, n);',
+      ' float spec = pow(max(dot(r, uMoonDir), 0.0), 90.0);',
+      ' col += vec3(0.85, 0.92, 1.0) * spec * 1.1;',
+      ' float crest = smoothstep(0.26, 0.36, vH);',
+      ' col += vec3(0.25, 0.4, 0.45) * crest * 0.35;',
+      ' for (int i = 0; i < 6; i++){',
+      '   vec3 d = vWorld - uLampPos[i];',
+      '   float g = exp(-d.x*d.x*0.55 - d.z*d.z*0.05) * step(0.0, d.z + 1.0);',
+      '   float sh = 0.55 + 0.45*sin(vWorld.z*5.0 + uTime*3.0 + vWorld.x*1.7);',
+      '   col += uLampCol[i] * g * 0.6 * sh;',
+      ' }',
+      ' float f = smoothstep(uFogNear, uFogFar, length(uCam - vWorld));',
+      ' gl_FragColor = vec4(mix(col, uFog, f), 1.0);',
+      '}'].join(String.fromCharCode(10))
+  });
+  const water = new T.Mesh(waterGeo, waterMat); scene.add(water);
+
+  // ---- moon, banks, bamboo silhouettes
+  const mc = document.createElement('canvas'); mc.width = mc.height = 128; const mx = mc.getContext('2d');
+  const grd = mx.createRadialGradient(64,64,6,64,64,64); grd.addColorStop(0,'rgba(255,248,225,1)'); grd.addColorStop(.32,'rgba(255,240,200,.95)'); grd.addColorStop(.38,'rgba(200,225,255,.25)'); grd.addColorStop(1,'rgba(200,225,255,0)');
+  mx.fillStyle = grd; mx.fillRect(0,0,128,128);
+  const moonSpr = new T.Sprite(new T.SpriteMaterial({ map:new T.CanvasTexture(mc), fog:false, depthWrite:false }));
+  moonSpr.scale.set(26,26,1); moonSpr.position.set(-38, 34, -95); scene.add(moonSpr);
+  const bankMat = new T.MeshStandardMaterial({ color:'#06120f', roughness:1 });
+  const bank = new T.Mesh(new T.BoxGeometry(220, 3, 14), bankMat); bank.position.set(0, 0.6, -28); scene.add(bank);
+  const treeMat = new T.MeshStandardMaterial({ color:'#071a16', roughness:1 });
+  for (let i = 0; i < 60; i++){
+    const hgt = 2 + Math.random()*4, tr = new T.Mesh(new T.ConeGeometry(0.7 + Math.random()*1.1, hgt, 6), treeMat);
+    tr.position.set(-100 + i*3.4 + Math.random()*2, 2 + hgt/2, -26 - Math.random()*8); scene.add(tr);
+  }
+
+  // ---- lane buoys (progress markers)
+  const buoyGeo = new T.CylinderGeometry(0.16, 0.22, 0.5, 10);
+  const buoys = LANE_Z.map((z, li) => Array.from({length:8}, (_, k) => {
+    const m = new T.Mesh(buoyGeo, new T.MeshStandardMaterial({ color:'#2b4a52', emissive:new T.Color(BOATS[li].color), emissiveIntensity:0, roughness:.6 }));
+    m.position.set(START_X + (k+1)/8*(END_X - START_X), 0, z - 1.6); scene.add(m); return m;
+  }));
+
+  // ---- the dock (Bến)
+  const wood = new T.MeshStandardMaterial({ color:'#5b3a20', roughness:.9 });
+  const deck = new T.Mesh(new T.BoxGeometry(5, 0.35, 30), wood); deck.position.set(END_X + 4.2, 0.75, 0); scene.add(deck);
+  for (let z = -14; z <= 14; z += 3.5){ const post = new T.Mesh(new T.CylinderGeometry(0.18, 0.2, 2.6, 8), wood); post.position.set(END_X + 1.9, 0.2, z); scene.add(post); }
+  const dockLamps = [];
+  for (let z = -13; z <= 13; z += 2.6){
+    const l = new T.Mesh(new T.SphereGeometry(0.22, 12, 10), new T.MeshBasicMaterial({ color:'#FFD27A' }));
+    l.position.set(END_X + 3.5, 2.4 + Math.sin(z*.9)*.15, z); scene.add(l); dockLamps.push(l);
+  }
+  const dockLight = new T.PointLight('#FFC866', 1.1, 26, 2); dockLight.position.set(END_X + 3, 4, 0); scene.add(dockLight);
+
+  // ---- sampan boats
+  function makeBoat(color){
+    const g = new T.Group();
+    const hullMat = new T.MeshStandardMaterial({ color:'#6e4426', roughness:.75 });
+    const hull = new T.Mesh(new T.SphereGeometry(1, 28, 14, 0, Math.PI*2, Math.PI/2, Math.PI/2), hullMat);
+    hull.scale.set(1.9, 0.55, 0.66); hull.position.y = 0.32; g.add(hull);
+    const rim = new T.Mesh(new T.TorusGeometry(1, 0.06, 6, 40), new T.MeshStandardMaterial({ color:'#3d2414', roughness:.8 }));
+    rim.rotation.x = Math.PI/2; rim.scale.set(1.9, 0.66, 1); rim.position.y = 0.33; g.add(rim);
+    const floor = new T.Mesh(new T.CircleGeometry(1, 28), new T.MeshStandardMaterial({ color:'#3a2312', roughness:1 }));
+    floor.rotation.x = -Math.PI/2; floor.scale.set(1.84, 0.6, 1); floor.position.y = 0.3; g.add(floor);
+    const canopy = new T.Mesh(new T.CylinderGeometry(0.58, 0.58, 1.25, 18, 1, true, -Math.PI/2, Math.PI),
+      new T.MeshStandardMaterial({ color:'#B98447', roughness:.9, side:T.DoubleSide }));
+    canopy.rotation.x = Math.PI/2; canopy.rotation.z = Math.PI/2; canopy.position.set(0.05, 0.36, 0); g.add(canopy);
+    const ribs = new T.Mesh(new T.CylinderGeometry(0.6, 0.6, 1.27, 18, 4, true, -Math.PI/2, Math.PI),
+      new T.MeshBasicMaterial({ color:'#7a5229', wireframe:true }));
+    ribs.rotation.copy(canopy.rotation); ribs.position.copy(canopy.position); g.add(ribs);
+    const body = new T.Mesh(new T.CylinderGeometry(0.12, 0.17, 0.6, 10), new T.MeshStandardMaterial({ color:'#2a3b3f', roughness:.9 }));
+    body.position.set(-1.25, 0.62, 0); g.add(body);
+    const hat = new T.Mesh(new T.ConeGeometry(0.36, 0.24, 18), new T.MeshStandardMaterial({ color:'#E1CE96', roughness:.8 }));
+    hat.position.set(-1.25, 1.02, 0); g.add(hat);
+    const oar = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 2.4, 6), new T.MeshStandardMaterial({ color:'#4a2f18' }));
+    oar.position.set(-1.75, 0.45, 0.3); oar.rotation.z = 0.95; oar.rotation.x = 0.25; g.add(oar);
+    const pole = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 1.15, 6), new T.MeshStandardMaterial({ color:'#3b2717' }));
+    pole.position.set(1.55, 0.85, 0); g.add(pole);
+    const lanternMat = new T.MeshStandardMaterial({ color:color, emissive:new T.Color(color), emissiveIntensity:1.6, roughness:.4 });
+    const lan = new T.Mesh(new T.CylinderGeometry(0.15, 0.15, 0.3, 14), lanternMat); lan.position.set(1.55, 1.5, 0); g.add(lan);
+    const light = new T.PointLight(color, 1.5, 7, 2); light.position.set(1.55, 1.5, 0); g.add(light);
+    return { g, lan, light, lanternMat };
+  }
+  const boats = BOATS.map((b, i) => {
+    const m = makeBoat(b.color);
+    m.g.scale.setScalar(1.35); m.g.position.set(START_X, 0, LANE_Z[i]); scene.add(m.g);
+    const label = h('div',{class:'blabel'}, lamp(b.color), h('span',null,b.name), h('span',{class:'k'}));
+    labelLayer.append(label);
+    return { ...m, label, x:START_X, target:START_X, crashT:0, wonT:0, idle:false, won:false, crashes:0, i };
+  });
+  const dockLabel = h('div',{class:'dock-label'}, 'BẾN'); labelLayer.append(dockLabel);
+
+  // ---- floating hoa đăng (ambient + idea lanterns)
+  const flGeo = new T.CylinderGeometry(0.22, 0.28, 0.22, 10);
+  const flMat = new T.MeshStandardMaterial({ color:'#FFB84D', emissive:new T.Color('#FF9A2E'), emissiveIntensity:1.4, roughness:.5 });
+  const MAXF = 90;
+  const floats = new T.InstancedMesh(flGeo, flMat, MAXF); scene.add(floats);
+  const fdata = Array.from({length:MAXF}, (_, i) => ({ x:-60 + Math.random()*120, z: (i % 2 ? 1 : -1) * (14 + Math.random()*7), sp:.12 + Math.random()*.25, ph:Math.random()*6 }));
+  let floatCount = 24, ideaLanterns = 0;
+  const tmpM = new T.Matrix4(), tmpQ = new T.Quaternion(), tmpS = new T.Vector3(1,1,1), tmpP = new T.Vector3(), tmpE = new T.Euler();
+
+  // ---- spray particles
+  const PN = 500, pPos = new Float32Array(PN*3), pVel = new Float32Array(PN*3), pLife = new Float32Array(PN), pCol = new Float32Array(PN*3);
+  const pGeo = new T.BufferGeometry(); pGeo.setAttribute('position', new T.BufferAttribute(pPos, 3)); pGeo.setAttribute('color', new T.BufferAttribute(pCol, 3));
+  const pts = new T.Points(pGeo, new T.PointsMaterial({ size:0.22, vertexColors:true, transparent:true, opacity:.95, depthWrite:false }));
+  pts.frustumCulled = false; scene.add(pts);
+  for (let i = 0; i < PN; i++) pPos[i*3+1] = -99;
+  let pNext = 0;
+  function burst(x, y, z, n, color, up){
+    const c = new T.Color(color);
+    for (let k = 0; k < n; k++){
+      const i = pNext; pNext = (pNext + 1) % PN;
+      pPos[i*3] = x + (Math.random()-.5)*1.2; pPos[i*3+1] = y; pPos[i*3+2] = z + (Math.random()-.5)*1.2;
+      const a = Math.random()*Math.PI*2, s = 1 + Math.random()*3;
+      pVel[i*3] = Math.cos(a)*s*.6; pVel[i*3+1] = up*(2.5 + Math.random()*4); pVel[i*3+2] = Math.sin(a)*s*.6;
+      pLife[i] = 1; pCol[i*3] = c.r; pCol[i*3+1] = c.g; pCol[i*3+2] = c.b;
+    }
+  }
+
+  // ---- camera modes
+  const camRace = { pos:new T.Vector3(0, 33, 27), look:new T.Vector3(0, 0, 4.5) };
+  let mode = 'calm', showLabels = false, camPos = camRace.pos.clone(), camLook = camRace.look.clone();
+  function fit(){
+    const w = canvas.clientWidth || innerWidth, hgt = canvas.clientHeight || innerHeight;
+    renderer.setSize(w, hgt, false); camera.aspect = w / hgt;
+    // keep the whole course (start line to dock, ~62 units wide) inside the frame at any aspect ratio
+    const dist = camRace.pos.distanceTo(camRace.look);
+    const halfW = 33, tanH = halfW / dist;
+    const vfov = 2 * Math.atan(Math.max(tanH / camera.aspect, Math.tan(17 * Math.PI/180)));
+    camera.fov = vfov * 180 / Math.PI; camera.updateProjectionMatrix();
+  }
+  fit(); addEventListener('resize', fit);
+
+  const clock = new T.Clock(); let t = 0;
+  const proj = new T.Vector3();
+  function place(el, x, y, z){
+    proj.set(x, y, z).project(camera);
+    if (proj.z > 1){ el.style.opacity = 0; return; }
+    el.style.left = ((proj.x * .5 + .5) * innerWidth) + 'px';
+    el.style.top = ((-proj.y * .5 + .5) * innerHeight) + 'px';
+  }
+  function frame(){
+    const dt = Math.min(clock.getDelta(), .05); t += dt;
+    waterMat.uniforms.uTime.value = t;
+    // camera
+    let tp, tl;
+    if (mode === 'race'){ tp = camRace.pos; tl = camRace.look; }
+    else {
+      const a = t*0.05;
+      tp = new T.Vector3(Math.sin(a)*14 - 2, 17 + Math.sin(t*.13)*2, 30 + Math.cos(a)*4);
+      tl = new T.Vector3(Math.sin(a)*6, 0, -6);
+    }
+    camPos.lerp(tp, 1 - Math.pow(.02, dt)); camLook.lerp(tl, 1 - Math.pow(.02, dt));
+    camera.position.copy(camPos); camera.lookAt(camLook);
+    waterMat.uniforms.uCam.value.copy(camera.position);
+    // boats
+    for (const b of boats){
+      b.x += (b.target - b.x) * (1 - Math.pow(b.crashT > 0 ? .25 : .02, dt));
+      const z = LANE_Z[b.i], y = waveH(b.x, z, t);
+      const sl = (waveH(b.x + .8, z, t) - waveH(b.x - .8, z, t)) / 1.6;
+      b.g.position.set(b.x, y - 0.12, z);
+      b.crashT = Math.max(0, b.crashT - dt*1.1);
+      b.g.rotation.set(Math.sin(t*1.7 + b.i)*0.05 + Math.sin(t*24)*0.45*b.crashT, 0, Math.atan(sl)*0.8 + Math.sin(t*19)*0.25*b.crashT);
+      b.g.visible = !b.idle;
+      b.light.intensity = b.idle ? 0 : (b.won ? 2.4 : 1.5) + Math.sin(t*9 + b.i)*0.15;
+      lampPos[b.i].set(b.x + 2.1, 0, z);
+      if (b.idle) lampPos[b.i].set(0, -50, 0);
+      place(b.label, b.x, y + 2.5, z);
+      b.label.style.opacity = (b.idle || !showLabels) ? 0 : 1;
+    }
+    place(dockLabel, END_X + 4.6, 3, -9);
+    dockLabel.style.opacity = showLabels ? 1 : 0;
+    dockLamps.forEach((l, i) => l.scale.setScalar(1 + Math.sin(t*3 + i)*.08));
+    // floats
+    const total = Math.min(MAXF, floatCount + ideaLanterns);
+    floats.count = total;
+    for (let i = 0; i < total; i++){
+      const f = fdata[i]; f.x += f.sp*dt; if (f.x > 70) f.x = -70;
+      const fz = i < floatCount ? f.z : (-14 + ((i*7.3) % 28));
+      tmpP.set(f.x, waveH(f.x, fz, t) + .05, fz); tmpE.set(0, f.ph + t*.2, Math.sin(t + f.ph)*.08); tmpQ.setFromEuler(tmpE);
+      tmpS.setScalar(i < floatCount ? 1 : 1.5);
+      tmpM.compose(tmpP, tmpQ, tmpS); floats.setMatrixAt(i, tmpM);
+    }
+    floats.instanceMatrix.needsUpdate = true;
+    // particles
+    for (let i = 0; i < PN; i++){
+      if (pLife[i] <= 0) continue;
+      pLife[i] -= dt*.9; pVel[i*3+1] -= 9*dt;
+      pPos[i*3] += pVel[i*3]*dt; pPos[i*3+1] += pVel[i*3+1]*dt; pPos[i*3+2] += pVel[i*3+2]*dt;
+      if (pLife[i] <= 0 || pPos[i*3+1] < -1) { pLife[i] = 0; pPos[i*3+1] = -99; }
+    }
+    pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
+    renderer.render(scene, camera);
+  }
+  renderer.setAnimationLoop(frame);
+  document.addEventListener('visibilitychange', () => renderer.setAnimationLoop(document.hidden ? null : frame));
+
+  return {
+    setMode(m, labelsOn){ mode = m; showLabels = !!labelsOn; },
+    setIdeas(n){ ideaLanterns = Math.max(0, Math.min(MAXF - floatCount, n)); },
+    sync(stateByBoat){
+      BOATS.forEach((bd, i) => {
+        const b = boats[i], s = stateByBoat[bd.id] || { frac:0, idle:false, won:false, crashes:0, cs:0 };
+        b.idle = !!s.idle;
+        b.target = START_X + s.frac*(END_X - START_X);
+        if (s.cs > (b.cs || 0)){ b.crashT = 1; burst(b.x + 1, .4, LANE_Z[i], 46, '#cfe8ff', 1); }
+        b.cs = s.cs || 0;
+        if (s.won && !b.won){ b.wonT = 1; burst(END_X, 1, LANE_Z[i], 70, bd.color, 1.3); burst(END_X, 1, LANE_Z[i], 30, '#FFE6A6', 1.6); }
+        b.won = !!s.won;
+        b.label.classList.toggle('won', b.won);
+        b.label.querySelector('.k').replaceChildren(...(s.crashes ? [icon('crash'), String(s.crashes)] : []));
+        buoys[i].forEach((bu, k) => { bu.material.emissiveIntensity = k < Math.round(s.frac*8) ? 2.2 : 0; });
+      });
+    },
+    resetCrashSeq(){ boats.forEach(b => { b.cs = 0; b.won = false; }); }
+  };
+}
+
+/* =====================================================================
+   HOST
+   ===================================================================== */
+function startHost(){
+  document.body.className = 'host';
+  const fresh = (code, players) => ({ code, hid: rid(10), v: 1, phase:'lobby', round:0, dur:60,
+    players: players || {}, kicked:{}, R:null, keys:{}, res:{}, helm:{}, ideas:[], votes:{}, startedAt:0, endsAt:0 });
+  let S = lsGet('gvtl-host');
+  if (!S || !S.code || qs.get('new') === '1') S = fresh(roomCode());
+  lsSet('gvtl-host', S);
+  if (qs.get('new') === '1') history.replaceState(null, '', location.pathname + '?host');
+  let down = null, up = null, downReady = false, upReady = false;
+  let bcTimer = null, lastBc = 0, renderQueued = false, stageKey = '', pendingKick = null, pendingReset = false;
+  let lastTick = -1;
+
+  function save(){ lsSet('gvtl-host', S); }
+  function dirty(){ S.v++; save(); scheduleBc(); queueRender(); }
+  function connect(){
+    if (down) sb.removeChannel(down); if (up) sb.removeChannel(up);
+    downReady = upReady = false;
+    down = sb.channel(chanDown(S.code), { config:{ broadcast:{ self:false } } });
+    down.subscribe(st => { downReady = st === 'SUBSCRIBED'; if (downReady) broadcast(); queueRender(); });
+    up = sb.channel(chanUp(S.code), { config:{ broadcast:{ self:false } } });
+    up.on('broadcast', { event:'up' }, ({ payload }) => onUp(payload));
+    up.subscribe(st => { upReady = st === 'SUBSCRIBED'; queueRender(); });
+  }
+  function scheduleBc(){ if (bcTimer) return; const wait = Math.max(0, 200 - (Date.now() - lastBc)); bcTimer = setTimeout(() => { bcTimer = null; broadcast(); }, wait); }
+  function broadcast(){ lastBc = Date.now(); if (downReady) down.send({ type:'broadcast', event:'state', payload: snapshot() }); }
+  setInterval(() => { if (Date.now() - lastBc > 2500) broadcast(); }, 1000);
+
+  const active = p => p && (Date.now() - p.seen) < STALE_MS;
+  function crewOf(boatId){ return Object.entries(S.players).filter(([id,p]) => p.b === boatId && active(p)).map(([id]) => id); }
+
+  function snapshot(){
+    const P = {}; for (const [id,p] of Object.entries(S.players)) P[id] = [p.n, p.b];
+    const o = { v:S.v, hid:S.hid, code:S.code, ph:S.phase, r:S.round, dur:S.dur, P };
+    if (S.phase === 'play') o.left = Math.max(0, S.endsAt - Date.now());
+    if (S.R && (S.phase === 'play' || S.phase === 'r_end')){
+      const R = {};
+      for (const b of BOATS){
+        const x = S.R[b.id]; if (!x) continue;
+        const e = { c: x.cards.map(c => [c.id, c.t, c.h, c.p ? 1 : 0]), g:x.prog, k:x.crash, d:x.done, s:x.cs, idle:x.idle ? 1 : 0, hm:x.helm || null };
+        if (S.round === 2 && x.helm) e.key = S.keys[b.id];
+        R[b.id] = e;
+      }
+      o.R = R;
+    }
+    if (S.phase === 'r2_helm') o.H = S.helm;
+    if (S.phase === 'r_end' || S.phase === 'debrief') o.res = S.res;
+    if (S.phase === 'r3_idea' || S.phase === 'r3_vote' || S.phase === 'r3_top') o.I = S.ideas.filter(i => !i.hid).map(i => [i.id, i.pid, i.x]);
+    if (S.phase === 'r3_vote' || S.phase === 'r3_top') o.V = tally();
+    if (S.phase === 'r3_top') o.T = top3().map(t => t.id);
+    return o;
+  }
+
+  function onUp(m){
+    if (!m || typeof m.pid !== 'string' || m.pid.length > 40 || S.kicked[m.pid]) return;
+    const now = Date.now(), p = S.players[m.pid];
+    if (m.t === 'join'){
+      const n = clean(m.n, 24), b = boatOf(m.b) ? m.b : null;
+      if (!n || !b) return;
+      if (p){
+        const wasActive = active(p); p.seen = now;
+        let changed = false;
+        if (p.n !== n){ p.n = n; changed = true; }
+        if (p.b !== b && S.phase !== 'play'){ if (S.helm[p.b] === m.pid) delete S.helm[p.b]; p.b = b; changed = true; }
+        if (changed || !wasActive) dirty(); else queueRender();
+      } else {
+        if (Object.keys(S.players).length >= 90) return;
+        S.players[m.pid] = { n, b, seen: now }; dirty();
+      }
+      return;
+    }
+    if (!p) return;
+    p.seen = now;
+    if (m.t === 'hello'){ scheduleBc(); return; }
+    if (m.t === 'drop') return handleDrop(m, p);
+    if (m.t === 'helm'){
+      if (S.phase !== 'r2_helm') return;
+      const cur = S.helm[p.b];
+      if (!cur || !active(S.players[cur]) || S.players[cur].b !== p.b){ S.helm[p.b] = m.pid; dirty(); }
+      return;
+    }
+    if (m.t === 'unhelm'){ if (S.phase === 'r2_helm' && S.helm[p.b] === m.pid){ delete S.helm[p.b]; dirty(); } return; }
+    if (m.t === 'idea'){
+      if (S.phase !== 'r3_idea') return;
+      const x = clean(m.x, 140); if (!x) return;
+      const ex = S.ideas.find(i => i.pid === m.pid);
+      if (ex){ if (ex.x !== x){ ex.x = x; dirty(); } } else { S.ideas.push({ id: rid(6), pid: m.pid, x, hid:false }); dirty(); }
+      return;
+    }
+    if (m.t === 'vote'){
+      if (S.phase !== 'r3_vote') return;
+      const idea = S.ideas.find(i => i.id === m.i && !i.hid);
+      if (!idea || idea.pid === m.pid) return;
+      if (S.votes[m.pid] !== m.i){ S.votes[m.pid] = m.i; dirty(); }
+    }
+  }
+
+  function handleDrop(m, p){
+    if (S.phase !== 'play' || !S.R) return;
+    const x = S.R[p.b]; if (!x || x.idle || x.done != null) return;
+    const card = x.cards.find(c => c.id === m.c);
+    if (!card || card.h !== m.pid || card.p) return;
+    const key = S.keys[p.b];
+    if (key[x.prog] === card.id){
+      card.p = true; x.prog++; x.best = Math.max(x.best, x.prog);
+      if (x.prog === key.length){ x.done = Date.now() - S.startedAt; sfx('dock'); checkAllDone(); } else sfx('step');
+    } else {
+      x.crash++; x.cs++; x.prog = 0; x.cards.forEach(c => c.p = false); sfx('crash');
+    }
+    dirty();
+  }
+  function checkAllDone(){
+    const list = BOATS.map(b => S.R[b.id]).filter(x => x && !x.idle);
+    if (list.length && list.every(x => x.done != null)){ const r = S.round; setTimeout(() => { if (S.phase === 'play' && S.round === r) endRound(); }, 2200); }
+  }
+  function deal(x, crew){ const cards = shuffle(x.cards); cards.forEach((c, i) => c.h = crew.length ? crew[i % crew.length] : null); }
+  function startRound(r){
+    const def = ROUNDS[r]; S.R = {}; S.keys = {};
+    for (const b of BOATS){
+      let crew = shuffle(crewOf(b.id));
+      let helm = null;
+      if (r === 2 && crew.length >= 2){
+        helm = S.helm[b.id];
+        if (!helm || !crew.includes(helm)) helm = crew[Math.floor(Math.random()*crew.length)];
+        crew = crew.filter(id => id !== helm);
+      }
+      if (!crew.length){ S.R[b.id] = { idle:true, cards:[], prog:0, crash:0, done:null, cs:0, best:0, helm:null }; continue; }
+      const real = def.words.map(t => ({ id: rid(6), t, p:false, h:null }));
+      const fake = def.decoys.map(t => ({ id: rid(6), t, p:false, h:null }));
+      S.keys[b.id] = real.map(c => c.id);
+      const x = { idle:false, cards: shuffle(real.concat(fake)), prog:0, crash:0, done:null, cs:0, best:0, helm };
+      deal(x, crew);
+      S.R[b.id] = x;
+    }
+    if (r === 2) S.helm = Object.fromEntries(BOATS.map(b => [b.id, S.R[b.id].helm]).filter(e => e[1]));
+    S.round = r; S.phase = 'play'; S.startedAt = Date.now(); S.endsAt = S.startedAt + S.dur*1000;
+    if (river) river.resetCrashSeq();
+    sfx('go'); dirty();
+  }
+  function endRound(){
+    if (S.phase !== 'play') return;
+    const out = {};
+    for (const b of BOATS){ const x = S.R[b.id]; out[b.id] = (!x || x.idle) ? { idle:1 } : { best:x.best, k:x.crash, d:x.done }; }
+    S.res[S.round] = out; S.phase = 'r_end'; sfx('end'); dirty();
+  }
+  function redeal(boatId){
+    const x = S.R && S.R[boatId]; if (!x || x.idle) return;
+    let crew = crewOf(boatId).filter(id => id !== x.helm);
+    if (!crew.length && x.helm) crew = [x.helm];
+    if (!crew.length) return;
+    deal(x, shuffle(crew)); dirty();
+  }
+  function tally(){ const t = {}; for (const [pid, iid] of Object.entries(S.votes)){ if (S.players[pid]) t[iid] = (t[iid]||0) + 1; } return t; }
+  function top3(){ const t = tally(); return S.ideas.filter(i => !i.hid).map((i, idx) => ({ ...i, n: t[i.id] || 0, idx })).sort((a,b) => b.n - a.n || a.idx - b.idx).slice(0,3); }
+  function go(phase){ S.phase = phase; if (phase === 'r2_helm') S.helm = {}; if (phase === 'r3_vote') S.votes = {}; sfx('step'); dirty(); }
+  function stats(r){
+    const R = S.res[r] || {}; let act=0, done=0, k=0, sum=0;
+    for (const b of BOATS){ const x = R[b.id]; if (!x || x.idle) continue; act++; k += x.k; if (x.d != null){ done++; sum += x.d; } }
+    return { act, done, k, avg: done ? sum/done : null };
+  }
+
+  /* ---- timer ---- */
+  setInterval(() => {
+    if (S.phase === 'play'){
+      const left = S.endsAt - Date.now();
+      const sec = Math.ceil(left/1000);
+      if (sec !== lastTick){ lastTick = sec; if (sec <= 5 && sec > 0) sfx('tick'); }
+      if (left <= 0) endRound();
+      const t = document.getElementById('timer');
+      if (t){ t.textContent = Math.max(0, sec); t.classList.toggle('low', sec <= 10); }
+    }
+  }, 200);
+  setInterval(queueRender, 3000);
+
+  /* ---- scene + layers ---- */
+  const canvas = h('canvas',{id:'river', 'aria-hidden':'true'});
+  const veil = h('div',{class:'veil'});
+  const labels = h('div',{id:'labels', 'aria-hidden':'true'});
+  const top = h('header',{class:'h-top'});
+  const stage = h('main',{class:'h-stage'});
+  const bottom = h('footer',{class:'h-bottom'});
+  root.replaceChildren(canvas, veil, labels, h('div',{class:'h-app'}, top, stage, bottom));
+  let river = null;
+  function bootRiver(){ if (river || !window.THREE) return; try { river = createRiver(canvas, labels); } catch(e){ river = null; } queueRender(); }
+  const three = document.createElement('script');
+  three.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+  three.onload = bootRiver; document.head.append(three);
+
+  const VEIL = { lobby:.72, r1_rules:.7, play:0, r_end:.8, r2_helm:.7, debrief:.82, r3_idea:.78, r3_vote:.84, r3_top:.8 };
+  function syncRiver(){
+    veil.style.setProperty('--veil', VEIL[S.phase] ?? .6);
+    if (!river) return;
+    const raceish = S.phase === 'play' || S.phase === 'r_end';
+    river.setMode(raceish ? 'race' : 'calm', S.phase === 'play');
+    river.setIdeas(S.phase.startsWith('r3') ? S.ideas.filter(i => !i.hid).length : 0);
+    const st = {};
+    for (const b of BOATS){
+      const x = raceish && S.R ? S.R[b.id] : null;
+      if (x) st[b.id] = { frac: x.done != null ? 1 : x.prog/8, idle: !!x.idle, won: x.done != null, crashes: x.crash, cs: x.cs };
+      else st[b.id] = { frac:0, idle: crewOf(b.id).length === 0 && S.phase !== 'lobby' ? false : false, won:false, crashes:0, cs:0 };
+    }
+    river.sync(st);
+  }
+
+  /* ---- rendering ---- */
+  function queueRender(){ if (renderQueued) return; renderQueued = true; requestAnimationFrame(() => { renderQueued = false; render(); }); }
+  function joinUrl(){ return location.origin + location.pathname + '?r=' + S.code; }
+  function shortUrl(){ return location.host + location.pathname.replace('index.html','') + '?r=' + S.code; }
+  function qrSvg(text){ try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize:8, margin:1, scalable:true }); } catch(e){ return ''; } }
+  const activeCount = () => Object.values(S.players).filter(active).length;
+  const PHASE_LABEL = { lobby:'Sảnh chờ', r1_rules:'Vòng 1', play:'Đang chơi', r_end:'Kết thúc vòng', r2_helm:'Vòng 2', debrief:'So sánh', r3_idea:'Vòng 3', r3_vote:'Bình chọn', r3_top:'Kết quả' };
+
+  function render(){
+    const ok = downReady && upReady;
+    top.replaceChildren(
+      h('div',{class:'brand'}, icon('anchor'), 'GIỮ VỮNG TAY LÁI'),
+      h('span',{class:'pill'}, 'HCM202 · Nhóm 2'),
+      h('span',{class:'pill'}, PHASE_LABEL[S.phase] + (S.phase === 'play' ? ' · Vòng ' + S.round : '')),
+      h('div',{class:'spacer'}),
+      h('span',{class:'pill'}, 'Phòng ', h('b',null,S.code)),
+      h('span',{class:'pill', title:'Người chơi đang kết nối'}, icon('users'), String(activeCount())),
+      h('span',{class:'pill'}, h('i',{class:'dot' + (ok ? ' on' : '')}), ok ? 'Trực tuyến' : 'Đang kết nối…')
+    );
+    const key = S.phase + '|' + S.round;
+    if (key !== stageKey){ stageKey = key; bottomSig = ''; stage.replaceChildren(VIEWS[S.phase].build()); }
+    VIEWS[S.phase].update && VIEWS[S.phase].update();
+    renderBottom();
+    syncRiver();
+  }
+
+  let bottomSig = '';
+  function renderBottom(){
+    const sig = [S.phase, S.round, S.dur, pendingReset, SOUND].join('|');
+    if (sig === bottomSig) return;
+    bottomSig = sig;
+    const kids = [];
+    const P = (label, fn) => h('button',{class:'btn primary', id:'primary', onclick:() => { unlockAudio(); fn(); }}, label, icon('arrow'));
+    const G = (label, fn, ic) => h('button',{class:'btn ghost', onclick:() => { unlockAudio(); fn(); }}, ic ? icon(ic) : null, label);
+    switch (S.phase){
+      case 'lobby':
+        kids.push(h('label',{class:'pill'}, 'Thời gian mỗi vòng',
+          h('select',{id:'dur', style:'font:inherit;background:transparent;color:inherit;border:0', onchange:e => { S.dur = +e.target.value; dirty(); }},
+            ...[45,60,75,90].map(s => h('option',{value:s, selected: S.dur === s}, s + ' giây')))));
+        kids.push(G(pendingReset ? 'Bấm lần nữa để tạo phòng mới' : 'Phòng mới', () => {
+          if (!pendingReset){ pendingReset = true; setTimeout(() => { pendingReset = false; queueRender(); }, 3000); queueRender(); return; }
+          pendingReset = false; S = fresh(roomCode()); save(); stageKey = ''; connect(); dirty();
+        }));
+        kids.push(h('div',{class:'spacer'}), P('Vòng 1', () => go('r1_rules')));
+        break;
+      case 'r1_rules':
+        kids.push(G('Sảnh', () => go('lobby'), 'back'), h('div',{class:'spacer'}), P('Ra khơi · ' + S.dur + ' giây', () => startRound(1)));
+        break;
+      case 'play':
+        kids.push(G('Thêm 15 giây', () => { S.endsAt += 15000; dirty(); }, 'plus'), h('div',{class:'spacer'}), P('Kết thúc vòng', endRound));
+        break;
+      case 'r_end':
+        kids.push(G('Chơi lại vòng ' + S.round, () => go(S.round === 1 ? 'r1_rules' : 'r2_helm'), 'back'), h('div',{class:'spacer'}));
+        kids.push(S.round === 1 ? P('Vòng 2', () => go('r2_helm')) : P('So sánh hai vòng', () => go('debrief')));
+        break;
+      case 'r2_helm':
+        kids.push(G('Kết quả vòng 1', () => { S.round = 1; go('r_end'); }, 'back'), h('div',{class:'spacer'}), P('Ra khơi · ' + S.dur + ' giây', () => startRound(2)));
+        break;
+      case 'debrief':
+        kids.push(h('div',{class:'spacer'}), P('Vòng 3: Hoa tiêu số', () => go('r3_idea')));
+        break;
+      case 'r3_idea':
+        kids.push(G('So sánh hai vòng', () => go('debrief'), 'back'), h('span',{class:'hint'}, 'Bấm vào một đèn để ẩn hoặc hiện ý kiến không phù hợp.'), h('div',{class:'spacer'}), P('Mở bình chọn', () => go('r3_vote')));
+        break;
+      case 'r3_vote':
+        kids.push(G('Nhận thêm ý tưởng', () => go('r3_idea'), 'back'), h('div',{class:'spacer'}), P('Công bố kết quả', () => go('r3_top')));
+        break;
+      case 'r3_top':
+        kids.push(G(pendingReset ? 'Bấm lần nữa để chơi lại' : 'Chơi lại từ đầu', () => {
+          if (!pendingReset){ pendingReset = true; setTimeout(() => { pendingReset = false; queueRender(); }, 3000); queueRender(); return; }
+          pendingReset = false; const keepCode = S.code, keepPlayers = S.players; S = fresh(keepCode, keepPlayers); save(); stageKey=''; dirty();
+        }, 'back'), h('div',{class:'spacer'}), h('span',{class:'hint'}, 'Cảm ơn thầy và các bạn đã lên thuyền cùng Nhóm 2.'));
+        break;
+    }
+    kids.push(h('button',{class:'btn ghost icon-btn', 'aria-label': SOUND ? 'Tắt âm thanh' : 'Bật âm thanh', onclick:() => { SOUND = !SOUND; bottomSig=''; queueRender(); }}, icon(SOUND ? 'vol' : 'mute')));
+    kids.push(h('button',{class:'btn ghost icon-btn', 'aria-label':'Toàn màn hình', onclick:() => { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); }}, icon('full')));
+    bottom.replaceChildren(...kids);
+  }
+  let wake = null;
+  function unlockAudio(){ const a = ac(); if (a && a.state === 'suspended') a.resume(); if (!wake && navigator.wakeLock){ navigator.wakeLock.request('screen').then(w => wake = w).catch(() => {}); } }
+  document.addEventListener('keydown', e => {
+    if (e.target.matches('input,textarea,select')) return;
+    if (['ArrowRight','PageDown',' ','Enter'].includes(e.key)){ const b = document.getElementById('primary'); if (b){ e.preventDefault(); b.click(); } }
+  });
+
+  /* ---- phase views ---- */
+  const VIEWS = {};
+  VIEWS.lobby = {
+    build(){
+      const qr = h('div',{class:'qr'}); qr.innerHTML = qrSvg(joinUrl());
+      return h('div',{class:'lobby'},
+        h('section',{class:'join-card'}, h('h2',null,'Quét mã để lên thuyền'), qr,
+          h('p',{class:'join-url'}, shortUrl()), h('p',{class:'room'}, 'Mã phòng ', h('b',null,S.code))),
+        h('section',null,
+          h('h1',{class:'display title'},'Giữ vững tay lái'),
+          h('p',{class:'quote'},'“Đảng có vững, cách mệnh mới thành công, cũng như người cầm lái có vững thuyền mới chạy.”', h('cite',null,'Hồ Chí Minh, “Đường Kách mệnh” (1927)')),
+          h('div',{class:'boat-grid', id:'boatGrid'})));
+    },
+    update(){
+      const grid = document.getElementById('boatGrid'); if (!grid) return;
+      const sig = pendingKick + '|' + Object.entries(S.players).map(([id,p]) => id + p.n + p.b + (active(p) ? 1 : 0)).join(',');
+      if (grid.dataset.sig === sig) return;
+      grid.dataset.sig = sig;
+      grid.replaceChildren(...BOATS.map(b => {
+        const ps = Object.entries(S.players).filter(([,p]) => p.b === b.id);
+        return h('div',{class:'boat-card panel'},
+          h('h3',null, lamp(b.color), b.name, h('span',{class:'n'}, String(ps.filter(([,p]) => active(p)).length))),
+          h('div',{class:'chips'}, ...ps.map(([id,p]) => h('button',{class:'chip' + (active(p) ? '' : ' stale') + (pendingKick === id ? ' confirm' : ''), title:'Bấm hai lần để mời ra khỏi phòng',
+            onclick:() => {
+              if (pendingKick !== id){ pendingKick = id; setTimeout(() => { if (pendingKick === id){ pendingKick = null; queueRender(); } }, 3000); queueRender(); return; }
+              pendingKick = null; S.kicked[id] = 1; delete S.players[id]; dirty();
+            }}, pendingKick === id ? 'Mời ra?' : p.n))));
+      }));
+    }
+  };
+  VIEWS.r1_rules = {
+    build(){
+      return h('div',{class:'rules'},
+        h('section',null, h('h1',{class:'display'}, h('span',null,'Vòng 1'), 'Thuyền không người lái'),
+          h('ol',null,
+            h('li',null,'Mỗi người giữ vài thẻ chữ trên điện thoại. Thả đúng thứ tự thì thuyền tiến lên.'),
+            h('li',null,'Không ai thấy cả câu. Không ai được chỉ huy.'),
+            h('li',null,'Thả sai hoặc thả thẻ gây nhiễu: thuyền đâm đá, quay về vạch xuất phát.'),
+            h('li',null, S.dur + ' giây. Thuyền về bến nhanh nhất thắng.'))),
+        h('section',{class:'callout panel'}, icon('hush'), h('p',{class:'display'},'Tuyệt đối không nói chuyện'), h('p',{class:'muted'},'Chỉ được bấm thẻ trên điện thoại của mình.')));
+    }
+  };
+  VIEWS.r2_helm = {
+    build(){
+      return h('div',{class:'rules'},
+        h('section',null, h('h1',{class:'display'}, h('span',null,'Vòng 2'), 'Có người cầm lái'),
+          h('ol',null,
+            h('li',null,'Mỗi thuyền chọn 1 người cầm lái: bấm “Tôi cầm lái” trên điện thoại.'),
+            h('li',null,'Người cầm lái thấy cả câu và biết ai giữ thẻ nào. Được nói, nhưng không được chạm thẻ.'),
+            h('li',null,'Thuỷ thủ vẫn im lặng, chỉ bấm thẻ theo hướng dẫn.'),
+            h('li',null,'Thuyền chưa chọn sẽ được bốc thăm ngẫu nhiên khi ra khơi.'))),
+        h('section',{class:'helm-list', id:'helmList'}));
+    },
+    update(){
+      const el = document.getElementById('helmList'); if (!el) return;
+      el.replaceChildren(...BOATS.map(b => {
+        const hid = S.helm[b.id], p = hid && S.players[hid];
+        return h('div',{class:'helm-row panel'}, lamp(b.color), h('b',null,b.name), h('span',{class:'muted'}, crewOf(b.id).length + ' người'),
+          h('span',{class:'who' + (p ? '' : ' none')}, p ? [icon('anchor'), p.n] : 'Chưa có người cầm lái'));
+      }));
+    }
+  };
+  VIEWS.play = {
+    build(){
+      const board = h('div',{class:'board'}, ...BOATS.map(b => h('div',{class:'bcell panel', id:'bc-'+b.id},
+        h('div',{class:'nm'}, lamp(b.color), h('span',null,b.name), h('span',{class:'k', id:'k-'+b.id})),
+        h('div',{class:'segs'}, ...Array.from({length:8}, () => h('i'))),
+        h('div',{class:'meta', id:'meta-'+b.id}),
+        h('button',{class:'redeal', id:'rd-'+b.id, hidden:true, onclick:() => redeal(b.id)}, 'Chia lại thẻ'))));
+      return h('div',{class:'race'},
+        h('div',{class:'race-head'}, h('h1',{class:'display'}, h('span',null,'Vòng ' + S.round), ROUNDS[S.round].title),
+          h('div',{class:'timer', id:'timer', role:'timer'}, String(S.dur))),
+        h('div'), board);
+    },
+    update(){
+      for (const b of BOATS){
+        const x = S.R && S.R[b.id]; const cell = document.getElementById('bc-'+b.id); if (!cell || !x) continue;
+        cell.classList.toggle('idle', !!x.idle);
+        cell.classList.toggle('won', x.done != null);
+        const crewN = x.cards.length ? new Set(x.cards.map(c => c.h)).size : 0;
+        const helmName = x.helm && S.players[x.helm] ? S.players[x.helm].n : null;
+        document.getElementById('meta-'+b.id).textContent = x.idle ? 'Không có người' : x.done != null ? 'Về bến · ' + fmtS(x.done) : (crewN + ' thuỷ thủ' + (helmName ? ' · lái: ' + helmName : ''));
+        document.getElementById('k-'+b.id).replaceChildren(...(x.crash ? [icon('crash'), String(x.crash)] : []));
+        const stale = !x.idle && x.done == null && x.cards.some(c => !c.p && (!c.h || !active(S.players[c.h])));
+        document.getElementById('rd-'+b.id).hidden = !stale;
+        cell.querySelectorAll('.segs i').forEach((s,i) => s.classList.toggle('on', i < (x.done != null ? 8 : x.prog)));
+      }
+    }
+  };
+  VIEWS.r_end = {
+    build(){
+      const def = ROUNDS[S.round], res = S.res[S.round] || {};
+      const rows = BOATS.map(b => ({ b, x: res[b.id] })).filter(r => r.x && !r.x.idle)
+        .sort((a,c) => (a.x.d ?? 1e12) - (c.x.d ?? 1e12) || c.x.best - a.x.best);
+      return h('div',{class:'end'},
+        h('section',null, h('h1',{class:'display'}, h('span',null,'Hết vòng ' + S.round), 'Câu cần ghép'),
+          h('div',{class:'reveal', style:'margin-top:.8em'}, ...def.words.map(w => h('span',{class:'tile'}, w))),
+          h('h3',null,'Thẻ gây nhiễu'), h('div',{class:'reveal'}, ...def.decoys.map(w => h('span',{class:'tile decoy'}, w))),
+          h('p',{class:'quote'}, '“' + def.quote + '”', h('cite',null, def.src))),
+        h('section',{class:'results panel'}, ...(rows.length ? rows.map(({b,x}) => h('div',{class:'res-row'},
+          h('b',null, lamp(b.color), b.name),
+          x.d != null ? h('span',{class:'ok'}, 'Về bến · ' + fmtS(x.d)) : h('span',{class:'muted'}, 'Chưa về bến · xa nhất ' + x.best + '/8'),
+          h('span',{class:'k'}, icon('crash'), String(x.k)))) : [h('p',{class:'muted'},'Chưa có thuyền nào ra khơi ở vòng này.')])));
+    }
+  };
+  VIEWS.debrief = {
+    build(){
+      const a = stats(1), b = stats(2);
+      const box = (cls, ic, title, s) => h('div',{class:'cmp panel ' + cls}, h('h3',null, icon(ic), title),
+        h('div',{class:'stat'},
+          h('div',null, h('div',{class:'num'}, s.done + '/' + s.act), h('div',{class:'lbl'},'thuyền về bến')),
+          h('div',null, h('div',{class:'num'}, String(s.k)), h('div',{class:'lbl'},'lần đâm đá')),
+          h('div',null, h('div',{class:'num'}, s.avg != null ? (s.avg/1000).toFixed(1).replace('.',',') + 's' : '—'), h('div',{class:'lbl'},'thời gian trung bình'))));
+      return h('div',{class:'debrief'},
+        h('p',{class:'quote'}, '“Đảng có vững, cách mệnh mới thành công, cũng như người cầm lái có vững thuyền mới chạy.”'),
+        h('div',{class:'compare'}, box('r1','crash','Vòng 1 · Không người lái', a), box('r2','anchor','Vòng 2 · Có người cầm lái', b)),
+        h('div',{class:'lessons'},
+          h('div',{class:'lesson'}, h('b',null,'Sự lãnh đạo là tất yếu'),
+            'Vòng 1 lớp không thiếu người, cũng không thiếu nhiệt tình. Thiếu là tổ chức và định hướng. Lực lượng của nhân dân là vô cùng vô tận, nhưng cần có Đảng lãnh đạo mới chắc chắn thắng lợi.'),
+          h('div',{class:'lesson'}, h('b',null,'Lãnh đạo không phải làm thay'),
+            'Người cầm lái không được chạm thẻ. Họ hoạch định đường đi, rồi tập hợp và hướng dẫn từng người hành động: đúng vai trò giáo dục, giác ngộ, hướng dẫn quần chúng.')));
+    }
+  };
+  const lanternEls = new Map();
+  VIEWS.r3_idea = {
+    build(){
+      lanternEls.clear();
+      return h('div',{class:'r3'},
+        h('div',{class:'r3-head'}, h('h1',{class:'display'}, h('span',null,'Vòng 3 · Hoa tiêu số'), R3_QUESTION),
+          h('div',{class:'count'}, h('b',{id:'ideaCount'},'0'), 'đèn ý tưởng đã thả')),
+        h('div',{class:'pond', id:'pond'}));
+    },
+    update(){
+      const pond = document.getElementById('pond'); if (!pond) return;
+      document.getElementById('ideaCount').textContent = S.ideas.filter(i => !i.hid).length + '/' + activeCount();
+      const ids = new Set(S.ideas.map(i => i.id));
+      for (const [id, el] of lanternEls) if (!ids.has(id)){ el.remove(); lanternEls.delete(id); }
+      S.ideas.forEach((i, idx) => {
+        let el = lanternEls.get(i.id);
+        if (!el){
+          el = h('button',{class:'lantern', style:'--d:' + (-(idx*0.7)%4) + 's', title:'Bấm để ẩn hoặc hiện', onclick:() => { i.hid = !i.hid; dirty(); }}, h('p'), h('small'));
+          lanternEls.set(i.id, el); pond.append(el);
+        }
+        el.querySelector('p').textContent = i.x;
+        el.querySelector('small').textContent = (S.players[i.pid] ? S.players[i.pid].n : 'Ẩn danh') + (i.hid ? ' · đã ẩn' : '');
+        el.classList.toggle('hid', i.hid);
+      });
+    }
+  };
+  VIEWS.r3_vote = {
+    build(){
+      return h('div',{class:'r3'},
+        h('div',{class:'r3-head'}, h('h1',{class:'display'}, h('span',null,'Bình chọn'), 'Chọn giải pháp hay nhất trên điện thoại'),
+          h('div',{class:'count'}, h('b',{id:'voteCount'},'0'), 'lượt bình chọn')),
+        h('div',{class:'votes', id:'votes'}));
+    },
+    update(){
+      const box = document.getElementById('votes'); if (!box) return;
+      const t = tally(), max = Math.max(1, ...Object.values(t));
+      document.getElementById('voteCount').textContent = Object.values(t).reduce((a,c) => a+c, 0);
+      box.replaceChildren(...S.ideas.filter(i => !i.hid).map(i => h('div',{class:'vrow panel'},
+        h('div',{class:'bar', style:'width:' + ((t[i.id]||0)/max*100) + '%'}),
+        h('div',null, h('p',null,i.x), h('small',null, S.players[i.pid] ? S.players[i.pid].n : 'Ẩn danh')),
+        h('div',{class:'c'}, String(t[i.id] || 0)))));
+    }
+  };
+  VIEWS.r3_top = {
+    build(){
+      const t = top3(); sfx('dock');
+      const order = [t[1], t[0], t[2]], cls = ['p2','p1','p3'], rank = ['2','1','3'];
+      return h('div',{class:'r3'},
+        h('h1',{class:'display'}, h('span',null,'Hoa tiêu số xuất sắc'), 'Ba giải pháp được cả lớp chọn'),
+        h('div',{class:'podium'}, ...order.map((x, i) => x ? h('div',{class:'pod panel ' + cls[i]}, h('div',{class:'rank'}, rank[i]), h('p',null,x.x),
+          h('small',null, (S.players[x.pid] ? S.players[x.pid].n : 'Ẩn danh') + ' · ' + x.n + ' phiếu')) : h('div'))));
+    }
+  };
+
+  connect();
+  render();
+}
+
+/* =====================================================================
+   PLAYER
+   ===================================================================== */
+function startPlayer(){
+  document.body.className = 'player';
+  let CODE = clean(qs.get('r') || '', 8).toUpperCase().replace(/[^A-Z]/g,'');
+  let ME = lsGet('gvtl-me') || {};
+  if (!ME.pid){ ME.pid = rid(12); }
+  lsSet('gvtl-me', ME);
+  let ST = null, recvAt = 0, pinHid = null, pinSeen = 0, connected = false;
+  let editing = !ME.n || !ME.b, lastSig = '', lastJoinSend = 0, draft = '', lastCs = {}, myVote = null;
+  const lock = {};
+  let down = null;
+
+  async function sendUp(msg){
+    if (!CODE) return false;
+    msg.pid = ME.pid;
+    try {
+      const r = await fetch(SB_URL + '/realtime/v1/api/broadcast', { method:'POST',
+        headers:{ apikey:SB_KEY, Authorization:'Bearer ' + SB_KEY, 'Content-Type':'application/json' },
+        body: JSON.stringify({ messages:[{ topic: chanUp(CODE), event:'up', payload: msg }] }) });
+      return r.ok;
+    } catch(e){ return false; }
+  }
+  function sendJoin(){ if (ME.n && ME.b){ lastJoinSend = Date.now(); sendUp({ t:'join', n:ME.n, b:ME.b }); } }
+  function connect(){
+    if (!CODE) return;
+    down = sb.channel(chanDown(CODE), { config:{ broadcast:{ self:false } } });
+    down.on('broadcast', { event:'state' }, ({ payload }) => onState(payload));
+    down.subscribe(st => { connected = st === 'SUBSCRIBED'; if (connected){ sendJoin(); sendUp({ t:'hello' }); } render(true); });
+  }
+  setInterval(sendJoin, 8000);
+  setInterval(() => render(false), 250);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sendJoin(); });
+
+  function onState(s){
+    if (!s || s.code !== CODE) return;
+    const now = Date.now();
+    if (pinHid && s.hid !== pinHid && now - pinSeen < 10000) return;
+    if (ST && s.hid === ST.hid && s.v < ST.v) return;
+    if (pinHid !== s.hid){ pinHid = s.hid; lastCs = {}; }
+    pinSeen = now; ST = s; recvAt = now;
+    if (ST.P && !ST.P[ME.pid] && !editing && now - lastJoinSend > 2500) sendJoin();
+    if (ST.ph === 'play' && ST.R && ST.P && ST.P[ME.pid]){
+      const mb = ST.P[ME.pid][1], x = ST.R[mb];
+      const k = ST.r + ':' + mb;
+      if (x){ if (lastCs[k] != null && x.s > lastCs[k]){ try { navigator.vibrate && navigator.vibrate([120,60,160]); } catch(e){} flash(); } lastCs[k] = x.s; }
+    }
+    if (ST.ph !== 'r3_vote' && ST.ph !== 'r3_top') myVote = null;
+    render(true);
+  }
+  function flash(){ const f = h('div',{class:'flash', role:'alert'}, 'Thuyền đâm đá!', h('small',null,'Quay về vạch xuất phát')); document.body.append(f); setTimeout(() => f.remove(), 1150); }
+
+  const app = h('div',{class:'p-app'});
+  root.replaceChildren(app);
+
+  function topBar(){
+    const b = ME.b && boatOf(ME.b);
+    const fresh = ST && Date.now() - recvAt < 8000;
+    return h('div',{class:'p-top'},
+      h('div',{class:'me'}, b ? lamp(b.color) : icon('anchor'), h('span',null, ME.n ? ME.n + (b ? ' · ' + b.name : '') : 'Giữ vững tay lái')),
+      h('div',{class:'spacer'}),
+      h('span',{style:'display:inline-flex;align-items:center;gap:6px'}, h('i',{class:'dot' + (connected && fresh ? ' on' : '')}), CODE ? 'Phòng ' + CODE : ''));
+  }
+  function timeLeft(){ if (!ST || ST.left == null) return 0; return Math.max(0, ST.left - (Date.now() - recvAt)); }
+
+  function render(force){
+    const tEl = document.getElementById('ptimer');
+    if (tEl && !force){ const s = Math.ceil(timeLeft()/1000); tEl.textContent = s; tEl.classList.toggle('low', s <= 10); }
+    const { sig, build } = view();
+    const topSig = (connected ? 1 : 0) + '|' + (ST && Date.now() - recvAt < 8000 ? 1 : 0);
+    if (sig + topSig === lastSig) return;
+    lastSig = sig + topSig;
+    app.replaceChildren(topBar(), ...[].concat(build()));
+    const inp = document.getElementById('autofocus'); if (inp && document.activeElement !== inp && !('ontouchstart' in window)) inp.focus();
+  }
+  function card(ic, title, text, extra){ return h('div',{class:'card', style:'text-align:center'}, ic ? icon(ic, 'big-ico') : null, h('h2',null,title), text ? h('p',{class:'muted'}, text) : null, extra || null); }
+
+  function view(){
+    if (!CODE) return { sig:'code', build: codeForm };
+    if (editing) return { sig:'join', build: joinForm };
+    if (!ST) return { sig:'wait', build: () => card('waves', 'Đang kết nối tới phòng ' + CODE, 'Giữ trang này mở. Nếu đợi lâu, kiểm tra mạng hoặc mã phòng.') };
+    const me = ST.P && ST.P[ME.pid];
+    if (!me) return { sig:'boarding', build: () => card('boat', 'Đang lên thuyền', 'Nếu đợi quá lâu, có thể bạn đã được mời ra khỏi phòng.') };
+    const myBoat = me[1];
+    const crewNames = Object.entries(ST.P).filter(([,p]) => p[1] === myBoat).map(([,p]) => p[0]);
+    switch (ST.ph){
+      case 'lobby': return { sig:'lobby|' + crewNames.join(','), build: () => {
+        const b = boatOf(myBoat);
+        return [h('div',{class:'card'}, icon('boat','big-ico'), h('h1',null,'Bạn đã lên ' + b.name),
+          h('p',{class:'muted'},'Chờ người dẫn game bắt đầu. Hãy ngồi cùng các bạn trong nhóm của mình.'),
+          h('p',{class:'sub'}, 'Trên thuyền (' + crewNames.length + ')'), h('p',null, crewNames.join(', '))),
+          h('button',{class:'btn ghost full', onclick:() => { editing = true; render(true); }}, 'Đổi tên hoặc thuyền')];
+      }};
+      case 'r1_rules': return { sig:'r1r', build: () => [h('div',{class:'card'}, h('h1',null, h('span',null,'Vòng 1'), 'Thuyền không người lái'),
+        h('p',null,'Bạn sẽ nhận vài thẻ chữ. Thả đúng thứ tự để thuyền tiến lên. Thả sai: thuyền đâm đá, về vạch xuất phát.'),
+        h('div',{class:'rule-strip'}, icon('hush'), 'Không nói chuyện · Không ai chỉ huy'))] };
+      case 'r2_helm': {
+        const helm = ST.H && ST.H[myBoat], helmName = helm && ST.P[helm] ? ST.P[helm][0] : null;
+        return { sig:'r2h|' + helm + '|' + helmName, build: () => [h('div',{class:'card'}, h('h1',null, h('span',null,'Vòng 2'), 'Có người cầm lái'),
+          h('p',null,'Người cầm lái thấy cả câu và biết ai giữ thẻ nào. Họ được nói nhưng không được chạm thẻ. Thuỷ thủ vẫn im lặng và bấm theo hướng dẫn.')),
+          helm === ME.pid
+            ? card('anchor', 'Bạn là người cầm lái', 'Khi ra khơi, màn hình của bạn sẽ hiện cả câu và ai đang giữ thẻ nào.',
+                h('button',{class:'btn ghost full', onclick:() => sendUp({ t:'unhelm' })}, 'Nhường lại cho bạn khác'))
+            : helm
+              ? card('anchor', 'Người cầm lái: ' + helmName, 'Hãy lắng nghe và làm theo hướng dẫn của bạn ấy.')
+              : h('button',{class:'btn full', onclick:() => sendUp({ t:'helm' })}, icon('anchor'), 'Tôi cầm lái')] };
+      }
+      case 'play': return playView(myBoat);
+      case 'r_end': {
+        const res = ST.res && ST.res[ST.r] && ST.res[ST.r][myBoat];
+        return { sig:'end|' + ST.r + '|' + JSON.stringify(res), build: () => [h('div',{class:'card'},
+          !res || res.idle ? h('h1',null, h('span',null,'Hết vòng ' + ST.r), 'Vòng này thuyền bạn không ra khơi')
+            : res.d != null ? [h('h1',{class:'won'}, h('span',null,'Hết vòng ' + ST.r), 'Về bến sau ' + fmtS(res.d)), h('p',null,'Đâm đá ' + res.k + ' lần.')]
+            : [h('h1',{class:'lost'}, h('span',null,'Hết vòng ' + ST.r), 'Chưa về bến'), h('p',null,'Đi xa nhất ' + res.best + '/8 · đâm đá ' + res.k + ' lần.')],
+          h('p',{class:'sub'},'Câu đúng là'), h('p',{class:'quote'}, '“' + ROUNDS[ST.r].quote + '”'))] };
+      }
+      case 'debrief': return { sig:'debrief', build: () => card('eye','Nhìn lên màn chiếu','Cùng so sánh hai vòng chơi.') };
+      case 'r3_idea': {
+        const mine = (ST.I || []).find(i => i[1] === ME.pid);
+        return { sig:'r3i|' + (mine ? mine[2] : ''), build: () => {
+          const ta = h('textarea',{id:'idea', maxlength:'140', placeholder:'Ví dụ: đoàn viên mở “quán cà phê số” cuối tuần, hướng dẫn tận tay từng bước…', oninput:e => { draft = e.target.value; }});
+          ta.value = draft || (mine ? mine[2] : '');
+          const status = h('p',{class:'err', hidden:true});
+          return [h('div',{class:'card'}, h('h2',null, h('span',null,'Vòng 3 · Hoa tiêu số'), R3_QUESTION),
+            h('div',{class:'field', style:'margin-top:12px'}, h('label',{for:'idea'},'Giải pháp của bạn, tối đa 140 ký tự'), ta),
+            h('button',{class:'btn full', onclick:async e => {
+              const btn = e.currentTarget, v = clean(ta.value, 140);
+              if (!v){ status.textContent = 'Viết vài chữ cho ý tưởng của bạn trước đã.'; status.hidden = false; return; }
+              btn.disabled = true; btn.textContent = 'Đang thả đèn…';
+              const ok = await sendUp({ t:'idea', x:v });
+              if (!ok){ btn.disabled = false; btn.textContent = 'Gửi lại'; status.textContent = 'Chưa gửi được. Kiểm tra mạng rồi bấm gửi lại.'; status.hidden = false; }
+            }}, icon('lantern'), mine ? 'Cập nhật ý tưởng' : 'Thả đèn ý tưởng'),
+            status,
+            mine ? h('p',{class:'won', style:'margin-top:10px;display:flex;gap:6px;align-items:center'}, icon('check'), 'Đèn của bạn đã lên màn chiếu. Có thể sửa và gửi lại.') : null)];
+        }};
+      }
+      case 'r3_vote': {
+        const ideas = (ST.I || []).filter(i => i[1] !== ME.pid);
+        return { sig:'r3v|' + myVote + '|' + ideas.map(i => i[0]).join(','), build: () => [h('div',{class:'card'},
+          h('h2',null, h('span',null,'Bình chọn'), 'Chọn 1 giải pháp bạn thấy hay nhất'), h('p',{class:'muted'},'Có thể đổi phiếu trước khi công bố.')),
+          ...(ideas.length ? ideas.map(i => h('button',{class:'opt', 'aria-pressed': String(myVote === i[0]), onclick:() => { myVote = i[0]; sendUp({ t:'vote', i:i[0] }); render(true); }},
+            i[2], h('small',null, ST.P[i[1]] ? ST.P[i[1]][0] : 'Ẩn danh'))) : [h('p',{class:'muted'},'Chưa có ý tưởng nào khác để bình chọn.')])] };
+      }
+      case 'r3_top': {
+        const top = (ST.T || []).map(id => (ST.I || []).find(i => i[0] === id)).filter(Boolean);
+        return { sig:'r3t|' + (ST.T || []).join(','), build: () => [h('div',{class:'card'}, icon('lantern','big-ico'), h('h1',null,'Hoa tiêu số xuất sắc'),
+          ...top.map((i, n) => h('p',null, h('b',null, (n+1) + '. '), i[2] + ' · ' + (ST.P[i[1]] ? ST.P[i[1]][0] : 'Ẩn danh'))),
+          top.some(i => i[1] === ME.pid) ? h('p',{class:'won'},'Ý tưởng của bạn lọt top 3. Lên nhận quà nhé!') : null,
+          h('p',{class:'muted', style:'margin-top:10px'},'Cảm ơn bạn đã lên thuyền cùng Nhóm 2!'))] };
+      }
+    }
+    return { sig:'unknown', build: () => card('waves','Chờ chút…','') };
+  }
+
+  function playView(myBoat){
+    const x = ST.R && ST.R[myBoat];
+    const status = (g) => h('div',{class:'status'},
+      h('span',{class:'rnd'}, 'VÒNG ' + ST.r),
+      h('div',{class:'ppips', 'aria-label': 'Thuyền đã đi ' + g + ' trên 8'}, ...Array.from({length:8}, (_, i) => h('i',{class: i < g ? 'on' : ''}))),
+      h('div',{class:'ptimer', id:'ptimer', role:'timer'}, String(Math.ceil(timeLeft()/1000))));
+    if (!x || x.idle) return { sig:'idle', build: () => [status(0), card('waves','Thuyền của bạn không ra khơi vòng này','Có thể bạn vào muộn. Giữ im lặng và theo dõi màn chiếu nhé.')] };
+    if (x.d != null) return { sig:'done|' + x.d, build: () => [status(8), h('div',{class:'card', style:'text-align:center'}, icon('anchor','big-ico'), h('h1',{class:'won'}, 'Về bến sau ' + fmtS(x.d)), h('p',{class:'muted'},'Đợi các thuyền khác nhé.'))] };
+    const name = pid => ST.P[pid] ? ST.P[pid][0] : 'Ai đó';
+    if (x.hm === ME.pid){
+      const byId = Object.fromEntries(x.c.map(c => [c[0], c]));
+      const key = x.key || [];
+      const next = byId[key[x.g]];
+      const holders = {};
+      x.c.forEach(c => { if (!c[3]) (holders[c[2]] = holders[c[2]] || []).push(c); });
+      return { sig:'helm|' + x.g + '|' + x.s + '|' + x.c.map(c => c[2] + c[3]).join(','), build: () => [
+        status(x.g),
+        h('div',{class:'rule-strip go'}, icon('anchor'), 'Bạn là người cầm lái · Được nói, không được chạm thẻ'),
+        h('div',{class:'card'}, h('p',{class:'sub', style:'margin-top:0'},'Thẻ tiếp theo'), next ? h('div',{class:'next-big'}, next[1]) : null,
+          next ? h('p',null, 'đang ở tay ', h('b',null, name(next[2]))) : null,
+          h('p',{class:'sub'},'Cả câu'),
+          h('div',{class:'slots'}, ...key.map((id, i) => h('span',{class: i < x.g ? 'done' : i === x.g ? 'nx' : ''}, byId[id] ? byId[id][1] : '…')))),
+        h('div',{class:'crew'}, ...Object.entries(holders).map(([pid, cs]) => h('div',{class:'crew-row'}, h('b',null, name(pid)),
+          h('div',{class:'ws'}, ...cs.map(c => h('span',{class: next && c[0] === next[0] ? 'nx' : (key.includes(c[0]) ? '' : 'dz')}, c[1]))))))
+      ]};
+    }
+    const mine = x.c.filter(c => c[2] === ME.pid);
+    const helmName = x.hm ? name(x.hm) : null;
+    const drop = (c, el) => { if (c[3] || lock[c[0]] > Date.now()) return; lock[c[0]] = Date.now() + 700; if (el) el.classList.add('sending'); try { navigator.vibrate && navigator.vibrate(15); } catch(_){} sendUp({ t:'drop', c:c[0] }); };
+    return { sig:'crew|' + x.g + '|' + x.s + '|' + mine.map(c => c[0] + c[3]).join(',') + '|' + helmName, build: () => [
+      status(x.g),
+      ST.r === 1 ? h('div',{class:'rule-strip'}, icon('hush'), 'Không nói chuyện · Không ai chỉ huy')
+                 : h('div',{class:'rule-strip go'}, icon('anchor'), helmName ? 'Nghe người cầm lái: ' + helmName + '. Bạn không được nói.' : 'Thuyền bạn không có người cầm lái'),
+      mine.length
+        ? h('div',{class:'hand'}, ...mine.map(c => h('button',{class:'wtile' + (c[3] ? ' placed' : '') + (lock[c[0]] > Date.now() ? ' sending' : ''), disabled: !!c[3],
+            onpointerdown:e => { e.preventDefault(); drop(c, e.currentTarget); },
+            onkeydown:e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); drop(c, e.currentTarget); } }},
+            c[1], c[3] ? h('small',null, icon('check'), 'đã thả') : null)))
+        : card('hush','Bạn không giữ thẻ nào','Giữ im lặng và cổ vũ thuyền của mình.'),
+      h('p',{class:'muted', style:'text-align:center;font-size:.85em'}, 'Chạm vào thẻ để thả xuống sông. Thuyền đã đi ' + x.g + '/8, đâm đá ' + x.k + ' lần.')
+    ]};
+  }
+
+  function codeForm(){
+    const inp = h('input',{type:'text', id:'autofocus', maxlength:'6', placeholder:'VD: KXQM', autocomplete:'off', style:'text-transform:uppercase;letter-spacing:.2em;font-weight:800;font-size:1.4em;text-align:center'});
+    const submit = e => { e.preventDefault(); const v = inp.value.toUpperCase().replace(/[^A-Z]/g,''); if (v.length < 4) return; location.search = '?r=' + v; };
+    return [h('div',{class:'card'}, icon('boat','big-ico'), h('h1',null,'Giữ vững tay lái'), h('p',{class:'muted'},'Nhập mã phòng đang hiện trên màn chiếu.'),
+      h('form',{onsubmit:submit}, h('div',{class:'field'}, h('label',{for:'autofocus'},'Mã phòng'), inp), h('button',{class:'btn full', type:'submit'},'Vào phòng', icon('arrow'))))];
+  }
+  function joinForm(){
+    let pick = ME.b || null;
+    const name = h('input',{type:'text', id:'autofocus', maxlength:'24', placeholder:'Tên của bạn', autocomplete:'nickname', value: ME.n || ''});
+    const err = h('p',{class:'err', hidden:true, role:'alert'});
+    const btns = BOATS.map(b => h('button',{type:'button', 'aria-pressed': String(pick === b.id), onclick:e => {
+      pick = b.id; btns.forEach(x => x.setAttribute('aria-pressed', String(x === e.currentTarget)));
+    }}, boatSvg(b.color), b.name));
+    const submit = e => {
+      e.preventDefault();
+      const n = clean(name.value, 24);
+      if (!n){ err.textContent = 'Nhập tên để mọi người nhận ra bạn.'; err.hidden = false; return; }
+      if (!pick){ err.textContent = 'Chọn thuyền, tức là nhóm của bạn.'; err.hidden = false; return; }
+      ME.n = n; ME.b = pick; lsSet('gvtl-me', ME); editing = false; sendJoin(); render(true);
+    };
+    return [h('div',{class:'card'}, h('h1',null, h('span',null,'HCM202 · Nhóm 2'), 'Lên thuyền'),
+      h('form',{onsubmit:submit},
+        h('div',{class:'field'}, h('label',{for:'autofocus'},'Tên hiển thị'), name),
+        h('div',{class:'field'}, h('span',{class:'lbl'},'Bạn thuộc thuyền nào?'), h('div',{class:'boat-pick'}, ...btns)),
+        err, h('button',{class:'btn full', type:'submit'},'Lên thuyền', icon('arrow'))))];
+  }
+
+  connect();
+  render(true);
+}
+
+if (!window.supabase){ root.replaceChildren(h('p',{style:'padding:24px'},'Không tải được thư viện kết nối. Kiểm tra mạng rồi tải lại trang.')); }
+else if (IS_HOST) startHost(); else startPlayer();
+</script>
+</body>
+</html>
