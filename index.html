@@ -34,6 +34,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .btn:active{transform:translateY(1px);box-shadow:0 4px 10px -6px rgba(0,0,0,.85),inset 0 -1px 0 rgba(0,0,0,.14)}
 .btn.ghost{background:rgba(6,22,28,.6);color:#EEF5F6;border:1.5px solid var(--line);box-shadow:none;font-weight:600}
 .btn:disabled{opacity:.45;cursor:not-allowed}
+a.btn{text-decoration:none}
 .quote{font-weight:600;color:var(--paper);text-wrap:balance}
 .quote cite{display:block;font-style:normal;font-weight:400;font-size:.78em;color:var(--mist);margin-top:.35em}
 .muted{color:var(--mist)}
@@ -70,9 +71,14 @@ body.host{overflow:hidden;font-size:clamp(14px,1.2vw,22px)}
 .join-card h2{margin:0;font-family:var(--f-display);font-weight:800;font-size:1.9em;line-height:1}
 .qr{background:#fff;border-radius:12px;padding:.5em;margin:.7em auto;max-width:min(100%,44vh)}
 .qr svg{display:block;width:100%;height:auto}
-.join-url{font-weight:800;font-size:1.05em;word-break:break-all;margin:.2em 0}
-.room{margin:.1em 0 0;color:#6b5a3a}
-.room b{font-family:var(--f-display);font-size:2.2em;letter-spacing:.14em;color:var(--ink);vertical-align:-.12em}
+.join-step{margin:.9em 0 .1em;color:#6b5a3a;font-weight:600;font-size:.9em}
+.join-url{font-weight:800;font-size:1.05em;word-break:break-all;margin:0;line-height:1.25}
+.room-code{margin:0;font-family:var(--f-display);font-weight:800;font-size:clamp(3.4rem,6.5vw,6.5rem);line-height:.95;letter-spacing:.16em;color:var(--ink);padding-left:.16em}
+.qr-row{display:flex;align-items:center;gap:.8em;margin-top:.9em;text-align:left}
+.qr-row .qr{margin:0;width:38%;flex:none;padding:.35em}
+.qr-row p{margin:0;font-size:.85em;color:#6b5a3a}
+.code-input{text-transform:uppercase;letter-spacing:.3em;font-weight:800;font-size:2em;text-align:center;font-family:var(--f-display)}
+.host-entry h2{font-size:1.35em}
 .title{font-size:clamp(3rem,7.5vw,7.5rem)}
 .lobby .quote{font-size:1.2em;max-width:42ch;margin:.6em 0 1.4em}
 .boat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9vw}
@@ -885,7 +891,7 @@ function startHost(){
     requestAnimationFrame(run); setTimeout(run, 120);
   }
   function joinUrl(){ return location.origin + location.pathname + '?r=' + S.code; }
-  function shortUrl(){ return location.host + location.pathname.replace('index.html','') + '?r=' + S.code; }
+  function siteUrl(){ return location.host + location.pathname.replace('index.html',''); }
   function qrSvg(text){ try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize:8, margin:1, scalable:true }); } catch(e){ return ''; } }
   const activeCount = () => Object.values(S.players).filter(active).length;
   const PHASE_LABEL = { lobby:'Sảnh chờ', r1_rules:'Vòng 1', play:'Đang chơi', r_end:'Kết thúc vòng', r2_helm:'Vòng 2', debrief:'So sánh', r3_idea:'Vòng 3', r3_vote:'Bình chọn', r3_top:'Kết quả' };
@@ -976,8 +982,10 @@ function startHost(){
     build(){
       const qr = h('div',{class:'qr'}); qr.innerHTML = qrSvg(joinUrl());
       return h('div',{class:'lobby'},
-        h('section',{class:'join-card'}, h('h2',null,'Quét mã để lên thuyền'), qr,
-          h('p',{class:'join-url'}, shortUrl()), h('p',{class:'room'}, 'Mã phòng ', h('b',null,S.code))),
+        h('section',{class:'join-card'}, h('h2',null,'Lên thuyền'),
+          h('p',{class:'join-step'}, 'Vào trang'), h('p',{class:'join-url'}, siteUrl()),
+          h('p',{class:'join-step'}, 'Nhập mã phòng'), h('p',{class:'room-code'}, S.code),
+          h('div',{class:'qr-row'}, qr, h('p',null,'Hoặc quét mã này để vào thẳng phòng'))),
         h('section',null,
           h('h1',{class:'display title'},'Giữ vững tay lái'),
           h('p',{class:'quote'},'“Đảng có vững, cách mệnh mới thành công, cũng như người cầm lái có vững thuyền mới chạy.”', h('cite',null,'Hồ Chí Minh, “Đường Kách mệnh” (1927)')),
@@ -1160,7 +1168,7 @@ function startPlayer(){
   let ME = lsGet('gvtl-me') || {};
   if (!ME.pid){ ME.pid = rid(12); }
   lsSet('gvtl-me', ME);
-  let ST = null, recvAt = 0, pinHid = null, pinSeen = 0, connected = false;
+  let ST = null, recvAt = 0, pinHid = null, pinSeen = 0, connected = false, connectAt = 0;
   let editing = !ME.n || !ME.b, lastSig = '', lastJoinSend = 0, draft = '', lastCs = {}, myVote = null;
   const lock = {};
   let down = null;
@@ -1180,7 +1188,7 @@ function startPlayer(){
     if (!CODE) return;
     down = sb.channel(chanDown(CODE), { config:{ broadcast:{ self:false } } });
     down.on('broadcast', { event:'state' }, ({ payload }) => onState(payload));
-    down.subscribe(st => { connected = st === 'SUBSCRIBED'; if (connected){ sendJoin(); sendUp({ t:'hello' }); } render(true); });
+    down.subscribe(st => { connected = st === 'SUBSCRIBED'; if (connected){ if (!connectAt) connectAt = Date.now(); sendJoin(); sendUp({ t:'hello' }); } render(true); });
   }
   setInterval(sendJoin, 8000);
   setInterval(() => render(false), 250);
@@ -1259,8 +1267,13 @@ function startPlayer(){
 
   function view(){
     if (!CODE) return { sig:'code', build: codeForm };
+    if (!ST){
+      const otherCode = h('button',{class:'btn ghost full', onclick:() => { location.search = ''; }}, 'Nhập mã phòng khác');
+      if (connected && connectAt && Date.now() - connectAt > 9000)
+        return { sig:'notfound', build: () => card('waves', 'Không tìm thấy phòng ' + CODE, 'Kiểm tra lại mã trên màn chiếu. Nếu mã đúng, có thể người dẫn chưa mở màn chiếu.', otherCode) };
+      return { sig:'wait', build: () => card('waves', 'Đang tìm phòng ' + CODE, 'Giữ trang này mở. Nếu đợi lâu, kiểm tra mạng hoặc mã phòng.', otherCode) };
+    }
     if (editing) return { sig:'join', build: joinForm };
-    if (!ST) return { sig:'wait', build: () => card('waves', 'Đang kết nối tới phòng ' + CODE, 'Giữ trang này mở. Nếu đợi lâu, kiểm tra mạng hoặc mã phòng.') };
     const me = ST.P && ST.P[ME.pid];
     if (!me) return { sig:'boarding', build: () => card('boat', 'Đang lên thuyền', 'Nếu đợi quá lâu, có thể bạn đã được mời ra khỏi phòng.') };
     const myBoat = me[1];
@@ -1394,10 +1407,14 @@ function startPlayer(){
   }
 
   function codeForm(){
-    const inp = h('input',{type:'text', id:'autofocus', maxlength:'6', placeholder:'VD: KXQM', autocomplete:'off', style:'text-transform:uppercase;letter-spacing:.2em;font-weight:800;font-size:1.4em;text-align:center'});
-    const submit = e => { e.preventDefault(); const v = inp.value.toUpperCase().replace(/[^A-Z]/g,''); if (v.length < 4) return; location.search = '?r=' + v; };
-    return [h('div',{class:'card'}, icon('boat','big-ico'), h('h1',null,'Giữ vững tay lái'), h('p',{class:'muted'},'Nhập mã phòng đang hiện trên màn chiếu.'),
-      h('form',{onsubmit:submit}, h('div',{class:'field'}, h('label',{for:'autofocus'},'Mã phòng'), inp), h('button',{class:'btn full', type:'submit'},'Vào phòng', icon('arrow'))))];
+    const inp = h('input',{type:'text', id:'autofocus', maxlength:'4', placeholder:'VD: KXQM', autocomplete:'off', autocapitalize:'characters', spellcheck:'false', inputmode:'text', class:'code-input',
+      oninput:e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g,''); err.hidden = true; }});
+    const err = h('p',{class:'err', hidden:true, role:'alert'}, 'Mã phòng gồm 4 chữ cái, xem trên màn chiếu.');
+    const submit = e => { e.preventDefault(); const v = inp.value.toUpperCase().replace(/[^A-Z]/g,''); if (v.length !== 4){ err.hidden = false; inp.focus(); return; } location.search = '?r=' + v; };
+    return [h('div',{class:'card'}, icon('boat','big-ico'), h('h1',null, h('span',null,'HCM202 · Nhóm 2'), 'Giữ vững tay lái'), h('p',{class:'muted'},'Nhập mã phòng đang hiện trên màn chiếu để lên thuyền.'),
+      h('form',{onsubmit:submit}, h('div',{class:'field'}, h('label',{for:'autofocus'},'Mã phòng'), inp), err, h('button',{class:'btn full', type:'submit'},'Vào phòng', icon('arrow')))),
+      h('div',{class:'card host-entry'}, h('h2',null,'Bạn là người dẫn trò chơi?'), h('p',{class:'muted'},'Mở màn chiếu để tạo phòng và điều khiển các vòng chơi. Mở trên laptop nối máy chiếu.'),
+        h('a',{class:'btn ghost full', href: location.pathname + '?host'}, icon('anchor'), 'Mở màn chiếu (người dẫn)'))];
   }
   function joinForm(){
     let pick = ME.b || null;
