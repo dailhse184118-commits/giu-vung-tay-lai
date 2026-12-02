@@ -196,6 +196,48 @@ button.vrow:hover{border-color:rgba(242,179,61,.5)}
 .ai-wait p{margin:0}
 .ai-wait .ico.big{width:3em;height:3em;color:var(--lantern);animation:pulse 1.4s infinite}
 .ai-wait .display{font-size:2.2em}
+
+/* round 4: picture behind five tiles (three on top, two below) */
+.pz{min-height:0;display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);gap:3vw;align-items:center}
+.pz-side{display:grid;justify-items:center;gap:.6em}
+.pz-frame{position:relative;aspect-ratio:1820/2560;height:min(60vh,560px);max-width:100%;border-radius:18px;overflow:hidden;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:1fr 1fr;background:var(--water-deep);box-shadow:0 30px 60px -28px rgba(0,0,0,.95);border:2px solid rgba(242,179,61,.35)}
+.pz-frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pz-tile{position:relative;z-index:1;border:1px solid rgba(242,179,61,.35);margin:0;padding:0;border-radius:0;display:flex;align-items:center;justify-content:center;
+  background:repeating-linear-gradient(135deg,rgba(242,179,61,.08) 0 10px,transparent 10px 20px),linear-gradient(160deg,#1C6170,#0B2A33);
+  transition:opacity .55s ease,transform .55s cubic-bezier(.2,.7,.2,1)}
+.pz-tile span{font-family:var(--f-display);font-weight:800;font-size:2.6em;color:var(--lantern);text-shadow:0 4px 12px rgba(0,0,0,.6)}
+.pz-tile.t1{grid-column:1/3;grid-row:1}.pz-tile.t2{grid-column:3/5;grid-row:1}.pz-tile.t3{grid-column:5/7;grid-row:1}
+.pz-tile.t4{grid-column:1/4;grid-row:2}.pz-tile.t5{grid-column:4/7;grid-row:2}
+.pz-tile.open{opacity:0;transform:scale(.85) rotate(-6deg);pointer-events:none}
+.pz-tile.sel{outline:3px solid var(--lantern);outline-offset:-3px;z-index:2}
+button.pz-tile:hover:not(:disabled){filter:brightness(1.25)}
+.pz-board{min-height:0;display:grid;gap:.7em;align-content:start}
+.pz-board .display{font-size:clamp(2rem,3.4vw,3.4rem)}
+.pz-board .display span{display:block;font-size:.5em;color:var(--lantern);letter-spacing:.08em}
+.pz-sum{margin:0;color:var(--mist);font-size:1.05em}
+.pz-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45em;align-content:start}
+.pz-row{display:grid;grid-template-columns:1.8em minmax(0,1fr) auto auto;gap:.7em;align-items:center;padding:.5em .8em;border-radius:12px}
+.pz-row.solved{border-color:rgba(63,191,143,.7);background:rgba(63,191,143,.16)}
+.pz-rk{font-family:var(--f-display);font-weight:800;font-size:1.5em;color:var(--jade);text-align:center}
+.pz-who{display:flex;align-items:center;gap:.45em;min-width:0}
+.pz-who b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pz-pips{display:flex;gap:3px}
+.pz-pips i{width:.6em;height:.6em;border-radius:3px;background:rgba(169,198,204,.2)}
+.pz-pips i.on{background:var(--lantern)}
+.pz-st{font-size:.85em;color:var(--mist);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pz-row.solved .pz-st{color:#7FE0B9;font-weight:800}
+.pz-name{font-size:clamp(1.8rem,3vw,3rem);margin:.2em 0 0}
+.pz-credit{margin:0;font-size:.75em;color:var(--mist)}
+.pz-end .pz-frame{height:min(62vh,580px)}
+body.player .pz-frame{height:auto;width:min(66%,250px);margin:0 auto}
+body.player .pz-frame.pz-mini{width:min(56%,200px)}
+@media (max-width:899px){ body.player.pz-mode .p-scene{height:14vh;min-height:96px} }
+body.player .pz-tile span{font-size:2.2em}
+.pz-qtext{font-weight:600;font-size:1.05em;margin:0 0 10px}
+.opt.wrong{border-color:rgba(226,85,59,.6);color:#F08A74;text-decoration:line-through;opacity:.7}
+.opt:disabled{cursor:not-allowed}
+.pz-guess{display:flex;gap:8px;margin-top:8px}
+.pz-guess input{flex:1;min-width:0}
 .podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2vw;align-items:end}
 .pod{padding:1.3em;border-radius:20px}
 .pod.p1{background:radial-gradient(120% 120% at 50% 0%,#FFD98A,var(--lantern) 60%,var(--lantern-deep));color:var(--ink);min-height:21em;box-shadow:0 30px 60px -28px rgba(0,0,0,.9)}
@@ -331,6 +373,34 @@ const ROUNDS = {
       quote:'Đảng có vững, cách mệnh mới thành công, cũng như người cầm lái có vững thuyền mới chạy.', src:'Hồ Chí Minh, “Đường Kách mệnh” (1927)' },
 };
 const R3_QUESTION = 'Người cao tuổi ở địa phương bạn chưa biết dùng VNeID. Bạn đề xuất giải pháp gì?';
+// Round 4 "Ai đây?": a real public-domain photograph (Wikimedia Commons, "Ho Chi Minh - 1946 Portrait (cropped)"), no AI imagery
+const PZ_IMG = 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/Ho_Chi_Minh_-_1946_Portrait_%28cropped%29.jpg/960px-Ho_Chi_Minh_-_1946_Portrait_%28cropped%29.jpg';
+const PZ_CREDIT = 'Ảnh: Chủ tịch Hồ Chí Minh năm 1946 · Wikimedia Commons, phạm vi công cộng';
+const PZ_DUR = 120;
+const PZ_MIN_TO_GUESS = 2;
+const PZ_QUESTIONS = [
+  { q:'Nhân vật bí ẩn sinh năm 1890 ở tỉnh nào?', a:['Nghệ An','Hà Tĩnh','Thanh Hóa','Quảng Bình'], ok:0 },
+  { q:'Năm 1911, nhân vật bí ẩn ra đi tìm đường cứu nước từ bến cảng nào?', a:['Bến cảng Hải Phòng','Bến Nhà Rồng','Cảng Đà Nẵng','Cảng Vân Đồn'], ok:1 },
+  { q:'Năm 1927, nhân vật bí ẩn xuất bản tác phẩm có câu “Đảng có vững, cách mệnh mới thành công”. Đó là tác phẩm nào?', a:['Nhật ký trong tù','Bản án chế độ thực dân Pháp','Đường Kách mệnh','Di chúc'], ok:2 },
+  { q:'Đầu năm 1930, nhân vật bí ẩn chủ trì hội nghị hợp nhất các tổ chức cộng sản, thành lập tổ chức nào?', a:['Mặt trận Việt Minh','Hội Việt Nam Cách mạng Thanh niên','Quốc hội khóa I','Đảng Cộng sản Việt Nam'], ok:3 },
+  { q:'Ngày 2/9/1945 tại Quảng trường Ba Đình, nhân vật bí ẩn đọc văn kiện nào?', a:['Tuyên ngôn Độc lập','Lời kêu gọi toàn quốc kháng chiến','Chỉ thị Kháng chiến kiến quốc','Lời kêu gọi thi đua ái quốc'], ok:0 },
+];
+// accept common names with or without diacritics
+function guessKey(s){
+  let t = '';
+  for (const ch of String(s || '').normalize('NFD').toLowerCase()){
+    const c = ch.codePointAt(0);
+    if (c >= 0x300 && c <= 0x36f) continue;
+    if (ch === 'đ') t += 'd';
+    else if (c >= 97 && c <= 122) t += ch;
+  }
+  return t;
+}
+function isHcmGuess(s){
+  const k = guessKey(s);
+  return k === 'hcm' || ['hochiminh','bacho','nguyenaiquoc','nguyentatthanh','nguyensinhcung','chutichho'].some(x => k.includes(x));
+}
+function pzPoints(opened, msLeft){ return (6 - Math.max(1, opened)) * 100 + Math.max(0, Math.round(msLeft / 1000)); }
 const STALE_MS = 25000;
 
 /* ================= HELPERS ================= */
@@ -371,6 +441,8 @@ const ICONS = {
   plus:'<path d="M12 5v14"/><path d="M5 12h14"/>',
   spark:'<path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16v5"/><path d="M16.5 18.5h5"/>',
   home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
+  image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
+  lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
 };
 function icon(name, cls){ const s = document.createElementNS('http://www.w3.org/2000/svg','svg'); s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('aria-hidden','true'); s.setAttribute('class','ico' + (cls ? ' ' + cls : '')); s.innerHTML = ICONS[name] || ''; return s; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } }
@@ -745,7 +817,11 @@ function startHost(){
   function snapshot(){
     const P = {}; for (const [id,p] of Object.entries(S.players)) P[id] = [p.n, p.b];
     const o = { v:S.v, hid:S.hid, code:S.code, ph:S.phase, r:S.round, dur:S.dur, hint: S.hint == null ? 1 : S.hint, P };
-    if (S.phase === 'play') o.left = Math.max(0, S.endsAt - Date.now());
+    if (S.phase === 'play' || S.phase === 'pz_play') o.left = Math.max(0, S.endsAt - Date.now());
+    if ((S.phase === 'pz_play' || S.phase === 'pz_end') && S.pz){
+      const sol = {}; for (const [id, s] of Object.entries(S.pz.solved)) sol[id] = [s.ms, s.opened, s.pts];
+      o.PZ = { id: S.startedAt, dur: PZ_DUR, prog: S.pz.prog, sol, wrong: S.pz.wrong };
+    }
     if (S.R && (S.phase === 'play' || S.phase === 'r_end')){
       const R = {};
       for (const b of BOATS){
@@ -809,6 +885,36 @@ function startHost(){
       if (!idea || idea.pid === m.pid) return;
       if (S.votes[m.pid] !== m.i){ S.votes[m.pid] = m.i; dirty(); }
     }
+    if (m.t === 'pz_open'){
+      if (S.phase !== 'pz_play' || !S.pz) return;
+      const n = Math.max(0, Math.min(5, Math.floor(+m.n || 0)));
+      if (n > (S.pz.prog[m.pid] || 0)){ S.pz.prog[m.pid] = n; sfx('step'); dirty(); }
+      return;
+    }
+    if (m.t === 'pz_guess'){
+      if (S.phase !== 'pz_play' || !S.pz || S.pz.solved[m.pid]) return;
+      const opened = S.pz.prog[m.pid] || 0;
+      if (opened < PZ_MIN_TO_GUESS) return;
+      if (isHcmGuess(clean(m.x, 60))){
+        const msLeft = Math.max(0, S.endsAt - Date.now());
+        S.pz.solved[m.pid] = { ms: Date.now() - S.startedAt, opened, pts: pzPoints(opened, msLeft) };
+        sfx('dock'); dirty();
+      } else { S.pz.wrong[m.pid] = (S.pz.wrong[m.pid] || 0) + 1; dirty(); }
+      return;
+    }
+  }
+
+  function startPuzzle(){
+    S.pz = { prog:{}, solved:{}, wrong:{} };
+    S.phase = 'pz_play'; S.startedAt = Date.now(); S.endsAt = S.startedAt + PZ_DUR*1000;
+    sfx('go'); dirty();
+  }
+  function endPuzzle(){ if (S.phase !== 'pz_play') return; S.phase = 'pz_end'; sfx('end'); dirty(); }
+  function pzBoard(){
+    const pz = S.pz || { prog:{}, solved:{}, wrong:{} };
+    return Object.entries(S.players).filter(([id, p]) => active(p) || pz.solved[id] || pz.prog[id])
+      .map(([id, p]) => ({ id, n:p.n, b:p.b, opened: pz.prog[id] || 0, sol: pz.solved[id] || null }))
+      .sort((a, c) => (c.sol ? c.sol.pts : -1) - (a.sol ? a.sol.pts : -1) || c.opened - a.opened || a.n.localeCompare(c.n));
   }
 
   function handleDrop(m, p){
@@ -905,11 +1011,11 @@ function startHost(){
 
   /* ---- timer ---- */
   setInterval(() => {
-    if (S.phase === 'play'){
+    if (S.phase === 'play' || S.phase === 'pz_play'){
       const left = S.endsAt - Date.now();
       const sec = Math.ceil(left/1000);
       if (sec !== lastTick){ lastTick = sec; if (sec <= 5 && sec > 0) sfx('tick'); }
-      if (left <= 0) endRound();
+      if (left <= 0){ if (S.phase === 'play') endRound(); else endPuzzle(); }
       const t = document.getElementById('timer');
       if (t){ t.textContent = Math.max(0, sec); t.classList.toggle('low', sec <= 10); }
     }
@@ -928,7 +1034,7 @@ function startHost(){
   function bootRiver(){ if (river || !window.THREE) return; try { river = createRiver(canvas, labels); } catch(e){ river = null; } queueRender(); }
   loadThree(bootRiver);
 
-  const VEIL = { lobby:.72, r1_rules:.7, play:0, r_end:.8, r2_helm:.7, debrief:.82, r3_idea:.78, r3_vote:.84, r3_ai:.88, r3_top:.8 };
+  const VEIL = { lobby:.72, r1_rules:.7, play:0, r_end:.8, r2_helm:.7, debrief:.82, r3_idea:.78, r3_vote:.84, r3_ai:.88, r3_top:.8, pz_rules:.8, pz_play:.86, pz_end:.82 };
   function syncRiver(){
     veil.style.setProperty('--veil', VEIL[S.phase] ?? .6);
     if (!river) return;
@@ -954,7 +1060,7 @@ function startHost(){
   function siteUrl(){ return location.host + location.pathname.replace('index.html',''); }
   function qrSvg(text){ try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize:8, margin:1, scalable:true }); } catch(e){ return ''; } }
   const activeCount = () => Object.values(S.players).filter(active).length;
-  const PHASE_LABEL = { lobby:'Sảnh chờ', r1_rules:'Vòng 1', play:'Đang chơi', r_end:'Kết thúc vòng', r2_helm:'Vòng 2', debrief:'So sánh', r3_idea:'Vòng 3', r3_vote:'Bình chọn', r3_ai:'AI phân tích', r3_top:'Kết quả' };
+  const PHASE_LABEL = { lobby:'Sảnh chờ', r1_rules:'Vòng 1', play:'Đang chơi', r_end:'Kết thúc vòng', r2_helm:'Vòng 2', debrief:'So sánh', r3_idea:'Vòng 3', r3_vote:'Bình chọn', r3_ai:'AI phân tích', r3_top:'Kết quả', pz_rules:'Vòng 4', pz_play:'Ai đây?', pz_end:'Lộ diện' };
 
   function render(){
     const ok = downReady && upReady;
@@ -1003,7 +1109,17 @@ function startHost(){
           if (!pendingReset){ pendingReset = true; setTimeout(() => { pendingReset = false; queueRender(); }, 3000); queueRender(); return; }
           pendingReset = false; S = fresh(roomCode()); save(); stageKey = ''; connect(); dirty();
         }));
+        kids.push(G('Vòng 4: Ai đây?', () => go('pz_rules'), 'image'));
         kids.push(h('div',{class:'spacer'}), P('Vòng 1', () => go('r1_rules')));
+        break;
+      case 'pz_rules':
+        kids.push(G('Sảnh', () => go('lobby'), 'back'), h('div',{class:'spacer'}), P('Bắt đầu · ' + PZ_DUR + ' giây', startPuzzle));
+        break;
+      case 'pz_play':
+        kids.push(G('Thêm 15 giây', () => { S.endsAt += 15000; dirty(); }, 'plus'), h('div',{class:'spacer'}), P('Lộ diện', endPuzzle));
+        break;
+      case 'pz_end':
+        kids.push(h('span',{class:'hint'}, 'Cảm ơn thầy và các bạn đã lên thuyền cùng Nhóm 2.'), h('div',{class:'spacer'}));
         break;
       case 'r1_rules':
         kids.push(G('Sảnh', () => go('lobby'), 'back'), h('div',{class:'spacer'}), P('Ra khơi · ' + S.dur + ' giây', () => startRound(1)));
@@ -1032,7 +1148,7 @@ function startHost(){
         kids.push(G('Quay lại bình chọn', () => go('r3_vote'), 'back'), G('Chạy lại AI', runAI, 'spark'), h('div',{class:'spacer'}), P('Công bố theo phiếu bầu', () => go('r3_top')));
         break;
       case 'r3_top':
-        kids.push(h('span',{class:'hint'}, 'Cảm ơn thầy và các bạn đã lên thuyền cùng Nhóm 2.'), h('div',{class:'spacer'}));
+        kids.push(h('div',{class:'spacer'}), P('Vòng 4: Ai đây?', () => go('pz_rules')));
         break;
     }
     if (S.phase === 'lobby'){
@@ -1229,6 +1345,65 @@ function startHost(){
         h('div',{class:'c'}, String(t[i.id] || 0)))));
     }
   };
+  // ---- round 4 "Ai đây?" ----
+  function pzFrame(withImage){
+    return h('div',{class:'pz-frame'}, withImage ? h('img',{src:PZ_IMG, alt:'Chủ tịch Hồ Chí Minh năm 1946', referrerpolicy:'no-referrer'}) : null,
+      ...(withImage ? [] : [1,2,3,4,5].map(n => h('div',{class:'pz-tile t' + n}, h('span',null,String(n))))));
+  }
+  function pzRows(limit){
+    const rows = pzBoard().slice(0, limit);
+    if (!rows.length) return [h('p',{class:'muted'},'Chưa có ai vào phòng.')];
+    let rank = 0;
+    return rows.map(r => {
+      if (r.sol) rank++;
+      const b = boatOf(r.b);
+      return h('div',{class:'pz-row panel' + (r.sol ? ' solved' : '')},
+        h('div',{class:'pz-rk'}, r.sol ? String(rank) : ''),
+        h('div',{class:'pz-who'}, b ? lamp(b.color) : null, h('b',null,r.n)),
+        h('div',{class:'pz-pips'}, ...[0,1,2,3,4].map(i => h('i',{class: i < r.opened ? 'on' : ''}))),
+        h('div',{class:'pz-st'}, r.sol ? r.sol.pts + ' điểm' : r.opened + '/5 mảnh'));
+    });
+  }
+  VIEWS.pz_rules = {
+    build(){
+      return h('div',{class:'rules'},
+        h('section',null, h('h1',{class:'display'}, h('span',null,'Vòng 4'), 'Ai đây?'),
+          h('ol',null,
+            h('li',null,'Trên máy của bạn có một bức ảnh bị che bởi 5 mảnh.'),
+            h('li',null,'Chọn một mảnh, trả lời câu hỏi về “nhân vật bí ẩn”. Đúng thì mảnh đó lật ra.'),
+            h('li',null,'Mở được từ ' + PZ_MIN_TO_GUESS + ' mảnh trở lên là được đoán tên bất cứ lúc nào.'),
+            h('li',null,'Càng ít mảnh và càng nhanh thì càng nhiều điểm. Thời gian ' + PZ_DUR + ' giây.'))),
+        h('section',{class:'pz-side'}, pzFrame(false)));
+    }
+  };
+  VIEWS.pz_play = {
+    build(){
+      return h('div',{class:'race'},
+        h('div',{class:'race-head'}, h('h1',{class:'display'}, h('span',null,'Vòng 4'), 'Ai đây?'),
+          h('div',{class:'timer', id:'timer', role:'timer'}, String(PZ_DUR))),
+        h('div',{class:'pz'}, h('section',{class:'pz-side'}, pzFrame(false)),
+          h('section',{class:'pz-board'}, h('p',{class:'pz-sum', id:'pzSum'}), h('div',{class:'pz-list', id:'pzList'}))),
+        h('div'));
+    },
+    update(){
+      const list = document.getElementById('pzList'); if (!list) return;
+      const rows = pzBoard();
+      const sig = JSON.stringify(rows.map(r => [r.id, r.opened, r.sol && r.sol.pts]));
+      if (list.dataset.sig === sig) return;
+      list.dataset.sig = sig;
+      const solved = rows.filter(r => r.sol).length;
+      document.getElementById('pzSum').textContent = solved + '/' + rows.length + ' người đã đoán đúng';
+      list.replaceChildren(...pzRows(14));
+    }
+  };
+  VIEWS.pz_end = {
+    build(){
+      const rows = pzBoard(), solved = rows.filter(r => r.sol).length;
+      return h('div',{class:'pz pz-end'},
+        h('section',{class:'pz-side'}, pzFrame(true), h('p',{class:'pz-name display'},'Chủ tịch Hồ Chí Minh'), h('p',{class:'pz-credit'}, PZ_CREDIT)),
+        h('section',{class:'pz-board'}, h('h1',{class:'display'}, h('span',null,'Lộ diện'), solved + '/' + rows.length + ' người đoán đúng'), h('div',{class:'pz-list'}, ...pzRows(10))));
+    }
+  };
   VIEWS.r3_ai = {
     build(){
       return h('div',{class:'r3'},
@@ -1384,7 +1559,9 @@ function startPlayer(){
     const topSig = (connected ? 1 : 0) + '|' + (ST && Date.now() - recvAt < 8000 ? 1 : 0);
     if (sig + topSig === lastSig) return;
     lastSig = sig + topSig;
-    app.replaceChildren(topBar(), ...[].concat(build()));
+    app.replaceChildren(topBar(), ...[].concat(build()).filter(Boolean));
+    const pzMode = !!(ST && ST.ph && ST.ph.indexOf('pz_') === 0);
+    if (document.body.classList.contains('pz-mode') !== pzMode){ document.body.classList.toggle('pz-mode', pzMode); if (river) requestAnimationFrame(() => river.fit()); }
     const inp = document.getElementById('autofocus'); if (inp && document.activeElement !== inp && !('ontouchstart' in window)) inp.focus();
   }
   function card(ic, title, text, extra){ return h('div',{class:'card', style:'text-align:center'}, ic ? icon(ic, 'big-ico') : null, h('h2',null,title), text ? h('p',{class:'muted'}, text) : null, extra || null); }
@@ -1460,6 +1637,19 @@ function startPlayer(){
           ...(ideas.length ? ideas.map(i => h('button',{class:'opt', 'aria-pressed': String(myVote === i[0]), onclick:() => { myVote = i[0]; sendUp({ t:'vote', i:i[0] }); render(true); }},
             i[2], h('small',null, ST.P[i[1]] ? ST.P[i[1]][0] : 'Ẩn danh'))) : [h('p',{class:'muted'},'Chưa có ý tưởng nào khác để bình chọn.')])] };
       }
+      case 'pz_rules': return { sig:'pzr', build: () => [h('div',{class:'card'}, h('h1',null, h('span',null,'Vòng 4'), 'Ai đây?'),
+        h('p',null,'Một bức ảnh bị che bởi 5 mảnh. Chọn mảnh, trả lời đúng câu hỏi về “nhân vật bí ẩn” để lật mảnh đó.'),
+        h('p',null,'Lật được từ ' + PZ_MIN_TO_GUESS + ' mảnh là được đoán tên. Càng ít mảnh, càng nhanh thì càng nhiều điểm.'),
+        h('div',{class:'rule-strip go'}, icon('image'), 'Chờ người dẫn bắt đầu'))] };
+      case 'pz_play': return pzView();
+      case 'pz_end': {
+        const pz = ST.PZ || { sol:{} }, mine = pz.sol && pz.sol[ME.pid];
+        return { sig:'pze|' + (mine ? mine[2] : ''), build: () => [h('div',{class:'card', style:'text-align:center'},
+          h('div',{class:'pz-frame pz-mini'}, h('img',{src:PZ_IMG, alt:'Chủ tịch Hồ Chí Minh năm 1946', referrerpolicy:'no-referrer'})),
+          h('h1',{style:'margin-top:12px'}, h('span',null,'Lộ diện'), 'Chủ tịch Hồ Chí Minh'),
+          mine ? h('p',{class:'won'}, 'Bạn đoán đúng sau ' + mine[1] + ' mảnh · ' + mine[2] + ' điểm.') : h('p',{class:'muted'},'Bạn chưa đoán kịp. Lần sau nhé!'),
+          h('p',{class:'pz-credit'}, PZ_CREDIT))] };
+      }
       case 'r3_ai': {
         const ai = ST.AI || { st:'loading' };
         const byId = Object.fromEntries((ST.I || []).map(i => [i[0], i]));
@@ -1526,6 +1716,77 @@ function startPlayer(){
         : card('hush','Bạn không giữ thẻ nào','Giữ im lặng và cổ vũ thuyền của mình.'),
       h('p',{class:'muted', style:'text-align:center;font-size:.85em'}, 'Chạm vào thẻ để thả xuống sông. Thuyền đã đi ' + x.g + '/8, đâm đá ' + x.k + ' lần.')
     ]};
+  }
+
+  // ---- round 4 "Ai đây?" on the player's device; tile progress is kept locally per round ----
+  let pzL = null, pzGuessDraft = '', pzMsg = '';
+  function pzState(){
+    const id = ST && ST.PZ ? ST.PZ.id : 0;
+    if (!pzL || pzL.id !== id){
+      const saved = lsGet('gvtl-pz');
+      pzL = saved && saved.id === id && saved.code === CODE ? saved : { id, code: CODE, open:[false,false,false,false,false], wrong:{}, sel:null, lockUntil:0 };
+      pzGuessDraft = ''; pzMsg = '';
+    }
+    return pzL;
+  }
+  function pzSave(){ lsSet('gvtl-pz', pzL); }
+  const pzOpened = () => pzState().open.filter(Boolean).length;
+  function pzAnswer(tile, idx){
+    const st = pzState();
+    if (st.open[tile] || Date.now() < st.lockUntil) return;
+    if (idx === PZ_QUESTIONS[tile].ok){
+      st.open[tile] = true; st.sel = null; pzMsg = 'Chính xác! Mảnh ' + (tile + 1) + ' đã lật.';
+      try { navigator.vibrate && navigator.vibrate(30); } catch(_){}
+      sendUp({ t:'pz_open', n: st.open.filter(Boolean).length });
+    } else {
+      (st.wrong[tile] = st.wrong[tile] || []).push(idx);
+      st.lockUntil = Date.now() + 2000; pzMsg = 'Chưa đúng. Chờ 2 giây rồi chọn lại.';
+      try { navigator.vibrate && navigator.vibrate([80,40,80]); } catch(_){}
+      setTimeout(() => render(true), 2050);
+    }
+    pzSave(); render(true);
+  }
+  async function pzGuess(){
+    const v = clean(pzGuessDraft, 60);
+    if (!v){ pzMsg = 'Gõ tên nhân vật bạn đoán.'; render(true); return; }
+    if (!isHcmGuess(v)){ pzMsg = 'Chưa đúng, thử nghĩ thêm hoặc lật thêm mảnh.'; render(true); sendUp({ t:'pz_guess', x:v }); return; }
+    pzMsg = 'Đang gửi câu trả lời…'; render(true);
+    await sendUp({ t:'pz_open', n: pzOpened() });
+    await sendUp({ t:'pz_guess', x:v });
+  }
+  function pzView(){
+    const st = pzState(), pz = ST.PZ || { sol:{} }, mine = pz.sol && pz.sol[ME.pid];
+    const opened = st.open.filter(Boolean).length, locked = Date.now() < st.lockUntil;
+    const head = h('div',{class:'status'}, h('span',{class:'rnd'}, 'VÒNG 4'),
+      h('div',{class:'ppips', style:'grid-template-columns:repeat(5,1fr);max-width:120px'}, ...[0,1,2,3,4].map(i => h('i',{class: st.open[i] ? 'on' : ''}))),
+      h('div',{class:'ptimer', id:'ptimer', role:'timer'}, String(Math.ceil(timeLeft()/1000))));
+    if (mine){
+      const rank = Object.values(pz.sol).filter(s => s[2] > mine[2]).length + 1;
+      return { sig:'pz|solved|' + mine[2] + '|' + rank, build: () => [head,
+        h('div',{class:'card', style:'text-align:center'}, h('div',{class:'pz-frame pz-mini'}, h('img',{src:PZ_IMG, alt:'Chủ tịch Hồ Chí Minh năm 1946', referrerpolicy:'no-referrer'})),
+          h('h2',{class:'won', style:'margin-top:12px'}, 'Chính xác! Chủ tịch Hồ Chí Minh'),
+          h('p',null, 'Bạn đoán đúng sau ' + mine[1] + ' mảnh · ' + mine[2] + ' điểm · đang xếp hạng ' + rank + '.'),
+          h('p',{class:'muted'},'Đừng tiết lộ đáp án cho các bạn khác nhé!'))] };
+    }
+    const sel = st.sel;
+    return { sig:'pz|' + st.open.join(',') + '|' + sel + '|' + JSON.stringify(st.wrong) + '|' + locked + '|' + pzMsg, build: () => {
+      const frame = h('div',{class:'pz-frame'}, h('img',{src:PZ_IMG, alt:'Ảnh bí ẩn', referrerpolicy:'no-referrer'}),
+        ...[0,1,2,3,4].map(i => h('button',{class:'pz-tile t' + (i + 1) + (st.open[i] ? ' open' : '') + (sel === i ? ' sel' : ''), 'aria-label': 'Mảnh ' + (i + 1), disabled: st.open[i],
+          onclick:() => { st.sel = i; pzMsg = ''; pzSave(); render(true); }}, h('span',null, String(i + 1)))));
+      const qBox = sel != null && !st.open[sel] ? h('div',{class:'card pz-q'},
+        h('p',{class:'sub', style:'margin-top:0'}, 'Mảnh ' + (sel + 1)), h('p',{class:'pz-qtext'}, PZ_QUESTIONS[sel].q),
+        ...PZ_QUESTIONS[sel].a.map((a, idx) => {
+          const wrong = (st.wrong[sel] || []).includes(idx);
+          return h('button',{class:'opt' + (wrong ? ' wrong' : ''), disabled: wrong || locked, onclick:() => pzAnswer(sel, idx)}, a);
+        })) : h('p',{class:'muted', style:'text-align:center;margin:0'}, opened < 5 ? 'Chạm vào một mảnh để nhận câu hỏi.' : 'Bạn đã lật hết 5 mảnh.');
+      const canGuess = opened >= PZ_MIN_TO_GUESS;
+      const inp = h('input',{type:'text', id:'pzGuess', maxlength:'60', placeholder: canGuess ? 'Nhân vật này là ai?' : 'Lật ' + PZ_MIN_TO_GUESS + ' mảnh để được đoán', disabled: !canGuess, autocomplete:'off',
+        oninput:e => { pzGuessDraft = e.target.value; }, onkeydown:e => { if (e.key === 'Enter'){ e.preventDefault(); pzGuess(); } }});
+      inp.value = pzGuessDraft;
+      const guessBox = h('div',{class:'card'}, h('label',{class:'lbl', for:'pzGuess', style:'font-weight:600'}, canGuess ? 'Đoán tên nhân vật' : 'Đoán tên (mở khóa khi lật ' + PZ_MIN_TO_GUESS + ' mảnh)'),
+        h('div',{class:'pz-guess'}, inp, h('button',{class:'btn', disabled: !canGuess, onclick: pzGuess}, canGuess ? 'Đoán' : [icon('lock'), 'Khóa'])));
+      return [head, frame, pzMsg ? h('p',{class: pzMsg.indexOf('Chính xác') === 0 ? 'won' : 'err', role:'status', style:'margin:0;text-align:center'}, pzMsg) : null, qBox, guessBox];
+    }};
   }
 
   // progressive hints: every REVEAL_MS one more syllable appears, in a shuffled order shared by everyone in the room
