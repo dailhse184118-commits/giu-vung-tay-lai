@@ -215,7 +215,23 @@ button.vrow:hover{border-color:rgba(242,179,61,.5)}
 .pz-tile.open{opacity:0;transform:scale(.85) rotate(-6deg);pointer-events:none}
 .pz-tile.sel{outline:3px solid var(--lantern);outline-offset:-3px;z-index:2}
 button.pz-tile:hover:not(:disabled){filter:brightness(1.25)}
-.pz-board{min-height:0;display:grid;gap:.7em;align-content:start}
+.pz-board{min-height:0;display:grid;gap:.7em;align-content:start;max-height:100%;overflow:auto;padding-right:.4em}
+#pzPanel{display:grid;gap:.6em}
+.pz-hq{padding:1em 1.2em}
+.pz-hq-tag{margin:0;color:var(--lantern);font-family:var(--f-display);font-weight:800;letter-spacing:.06em;font-size:1.15em}
+.pz-hq-text{margin:.2em 0 .75em;font-size:1.4em;font-weight:600;color:var(--paper);text-wrap:balance}
+.pz-hq-opts{display:grid;grid-template-columns:1fr 1fr;gap:.55em}
+.pz-hq-opt{display:flex;align-items:center;gap:.6em;text-align:left;padding:.75em .95em;border-radius:12px;border:1.5px solid var(--line);background:rgba(0,0,0,.28);font-size:1.08em;font-weight:600}
+.pz-hq-opt b{font-family:var(--f-display);color:var(--lantern);font-size:1.35em;width:1.1em;flex:none}
+.pz-hq-opt:hover:not(:disabled){border-color:var(--lantern);background:rgba(242,179,61,.12)}
+.pz-hq-opt.wrong{border-color:rgba(226,85,59,.6);color:#F08A74;text-decoration:line-through;opacity:.7}
+.pz-hq-opt:disabled{cursor:not-allowed}
+.pz-hq-hint{margin:0;font-size:1.35em;color:var(--paper)}
+.pz-hq-msg{margin:0;font-weight:700;font-size:1.1em;color:#F08A74}
+.pz-hq-msg.ok{color:#7FE0B9}
+.pz-hguess{padding:.8em 1em}
+.pz-hguess label{font-weight:700}
+.pz-class-win{margin:0;font-size:1.15em;color:#7FE0B9;font-weight:700}
 .pz-board .display{font-size:clamp(2rem,3.4vw,3.4rem)}
 .pz-board .display span{display:block;font-size:.5em;color:var(--lantern);letter-spacing:.08em}
 .pz-sum{margin:0;color:var(--mist);font-size:1.05em}
@@ -1374,31 +1390,98 @@ function startHost(){
       return h('div',{class:'rules'},
         h('section',null, h('h1',{class:'display'}, h('span',null,'Vòng 3'), 'Ai đây?'),
           h('ol',null,
-            h('li',null,'Trên máy của bạn có một bức ảnh bị che bởi 5 mảnh.'),
-            h('li',null,'Chọn một mảnh, trả lời câu hỏi về “nhân vật bí ẩn”. Đúng thì mảnh đó lật ra.'),
-            h('li',null,'Mở được từ ' + PZ_MIN_TO_GUESS + ' mảnh trở lên là được đoán tên bất cứ lúc nào.'),
+            h('li',null,'Một bức ảnh bị che bởi 5 mảnh, trên màn chiếu và trên máy mỗi người.'),
+            h('li',null,'Chọn mảnh bất kỳ, trả lời câu hỏi về “nhân vật bí ẩn”. Đúng thì lộ phần ảnh của mảnh đó.'),
+            h('li',null,'Lật được từ ' + PZ_MIN_TO_GUESS + ' mảnh là được điền đáp án tấm ảnh.'),
             h('li',null,'Càng ít mảnh và càng nhanh thì càng nhiều điểm. Thời gian ' + PZ_DUR + ' giây.'))),
         h('section',{class:'pz-side'}, pzFrame(false)));
     }
   };
+  // the projector plays one shared picture for the whole class: click a tile, answer, reveal that part
+  let pzSel = null, pzHostMsg = '', pzHostLock = 0, pzHostGuess = '';
+  function pzHost(){
+    if (!S.pz) S.pz = { prog:{}, solved:{}, wrong:{} };
+    if (!S.pz.hostOpen) S.pz.hostOpen = [false,false,false,false,false];
+    if (!S.pz.hostWrong) S.pz.hostWrong = {};
+    return S.pz;
+  }
+  function pzHostAnswer(tile, idx){
+    const pz = pzHost();
+    if (pz.hostOpen[tile] || Date.now() < pzHostLock) return;
+    unlockAudio();
+    if (idx === PZ_QUESTIONS[tile].ok){
+      pz.hostOpen[tile] = true; pzSel = null; pzHostMsg = 'Chính xác! Mảnh ' + (tile + 1) + ' đã lật.'; sfx('dock');
+    } else {
+      (pz.hostWrong[tile] = pz.hostWrong[tile] || []).push(idx);
+      pzHostLock = Date.now() + 2000; pzHostMsg = 'Chưa đúng. Chờ 2 giây rồi chọn lại.'; sfx('crash');
+      setTimeout(queueRender, 2050);
+    }
+    dirty();
+  }
+  function pzHostTry(){
+    const pz = pzHost(), opened = pz.hostOpen.filter(Boolean).length;
+    if (opened < PZ_MIN_TO_GUESS){ pzHostMsg = 'Lật ít nhất ' + PZ_MIN_TO_GUESS + ' mảnh rồi mới đoán.'; queueRender(); return; }
+    const v = clean(pzHostGuess, 60);
+    if (!v){ pzHostMsg = 'Gõ đáp án vào ô trước đã.'; queueRender(); return; }
+    if (isHcmGuess(v)){ pz.classSolved = { opened, ms: Date.now() - S.startedAt }; pzHostMsg = ''; pzHostGuess = ''; endPuzzle(); }
+    else { pzHostMsg = 'Chưa đúng, cả lớp thử nghĩ thêm hoặc lật thêm mảnh.'; sfx('crash'); queueRender(); }
+  }
   VIEWS.pz_play = {
     build(){
+      pzSel = null; pzHostMsg = ''; pzHostGuess = '';
       return h('div',{class:'race'},
         h('div',{class:'race-head'}, h('h1',{class:'display'}, h('span',null,'Vòng 3'), 'Ai đây?'),
           h('div',{class:'timer', id:'timer', role:'timer'}, String(PZ_DUR))),
-        h('div',{class:'pz'}, h('section',{class:'pz-side'}, pzFrame(false)),
-          h('section',{class:'pz-board'}, h('p',{class:'pz-sum', id:'pzSum'}), h('div',{class:'pz-list', id:'pzList'}))),
+        h('div',{class:'pz'}, h('section',{class:'pz-side', id:'pzHostFrame'}),
+          h('section',{class:'pz-board'}, h('div',{id:'pzPanel'}), h('p',{class:'pz-sum', id:'pzSum'}), h('div',{class:'pz-list', id:'pzList'}))),
         h('div'));
     },
     update(){
+      const pz = pzHost(), opened = pz.hostOpen.filter(Boolean).length, locked = Date.now() < pzHostLock;
+      // the shared picture: real photo under five clickable tiles
+      const fbox = document.getElementById('pzHostFrame');
+      if (fbox){
+        const fsig = pz.hostOpen.join(',') + '|' + pzSel;
+        if (fbox.dataset.sig !== fsig){
+          fbox.dataset.sig = fsig;
+          fbox.replaceChildren(h('div',{class:'pz-frame'}, h('img',{src:PZ_IMG, alt:'Ảnh bí ẩn', referrerpolicy:'no-referrer'}),
+            ...[0,1,2,3,4].map(i => h('button',{class:'pz-tile t' + (i + 1) + (pz.hostOpen[i] ? ' open' : '') + (pzSel === i ? ' sel' : ''), 'aria-label':'Mảnh ' + (i + 1), disabled: pz.hostOpen[i],
+              onclick:() => { unlockAudio(); pzSel = i; pzHostMsg = ''; sfx('step'); queueRender(); }}, h('span',null,String(i + 1))))));
+        }
+      }
+      // question for the selected tile + the class answer box
+      const panel = document.getElementById('pzPanel');
+      if (panel){
+        const psig = pzSel + '|' + JSON.stringify(pz.hostWrong) + '|' + locked + '|' + pzHostMsg + '|' + opened;
+        if (panel.dataset.sig !== psig){
+          panel.dataset.sig = psig;
+          const q = pzSel != null && !pz.hostOpen[pzSel] ? PZ_QUESTIONS[pzSel] : null;
+          const canGuess = opened >= PZ_MIN_TO_GUESS;
+          const inp = h('input',{type:'text', id:'pzHostGuess', maxlength:'60', autocomplete:'off', disabled: !canGuess,
+            placeholder: canGuess ? 'Nhân vật trong ảnh là ai?' : 'Lật ' + PZ_MIN_TO_GUESS + ' mảnh để mở ô đáp án',
+            oninput:e => { pzHostGuess = e.target.value; }, onkeydown:e => { if (e.key === 'Enter'){ e.preventDefault(); pzHostTry(); } }});
+          inp.value = pzHostGuess;
+          panel.replaceChildren(...[
+            q ? h('div',{class:'pz-hq panel'}, h('p',{class:'pz-hq-tag'}, 'Mảnh ' + (pzSel + 1)), h('p',{class:'pz-hq-text'}, q.q),
+                  h('div',{class:'pz-hq-opts'}, ...q.a.map((a, idx) => {
+                    const wrong = (pz.hostWrong[pzSel] || []).includes(idx);
+                    return h('button',{class:'pz-hq-opt' + (wrong ? ' wrong' : ''), disabled: wrong || locked, onclick:() => pzHostAnswer(pzSel, idx)}, h('b',null,'ABCD'.charAt(idx)), a);
+                  })))
+              : h('p',{class:'pz-hq-hint'}, opened < 5 ? 'Bấm vào một mảnh bất kỳ để mở câu hỏi.' : 'Cả 5 mảnh đã lật.'),
+            pzHostMsg ? h('p',{class: pzHostMsg.indexOf('Chính xác') === 0 ? 'pz-hq-msg ok' : 'pz-hq-msg'}, pzHostMsg) : null,
+            h('div',{class:'pz-hguess panel'}, h('label',{for:'pzHostGuess'}, canGuess ? 'Đáp án tấm ảnh' : 'Đáp án tấm ảnh (mở khi lật ' + PZ_MIN_TO_GUESS + ' mảnh)'),
+              h('div',{class:'pz-guess'}, inp, h('button',{class:'btn', disabled: !canGuess, onclick: pzHostTry}, canGuess ? 'Kiểm tra' : [icon('lock'), 'Khóa'])))
+          ].filter(Boolean));
+        }
+      }
       const list = document.getElementById('pzList'); if (!list) return;
       const rows = pzBoard();
       const sig = JSON.stringify(rows.map(r => [r.id, r.opened, r.sol && r.sol.pts]));
       if (list.dataset.sig === sig) return;
       list.dataset.sig = sig;
       const solved = rows.filter(r => r.sol).length;
-      document.getElementById('pzSum').textContent = solved + '/' + rows.length + ' người đã đoán đúng';
-      list.replaceChildren(...pzRows(14));
+      document.getElementById('pzSum').textContent = rows.length ? solved + '/' + rows.length + ' người chơi trên điện thoại đã đoán đúng' : '';
+      list.replaceChildren(...(rows.length ? pzRows(8) : []));
     }
   };
   VIEWS.pz_end = {
@@ -1406,7 +1489,10 @@ function startHost(){
       const rows = pzBoard(), solved = rows.filter(r => r.sol).length;
       return h('div',{class:'pz pz-end'},
         h('section',{class:'pz-side'}, pzFrame(true), h('p',{class:'pz-name display'},'Chủ tịch Hồ Chí Minh'), h('p',{class:'pz-credit'}, PZ_CREDIT)),
-        h('section',{class:'pz-board'}, h('h1',{class:'display'}, h('span',null,'Lộ diện'), solved + '/' + rows.length + ' người đoán đúng'), h('div',{class:'pz-list'}, ...pzRows(10))));
+        h('section',{class:'pz-board'}, h('h1',{class:'display'}, h('span',null,'Lộ diện'), 'Chủ tịch Hồ Chí Minh'),
+          S.pz && S.pz.classSolved ? h('p',{class:'pz-class-win'}, 'Cả lớp đoán đúng sau ' + S.pz.classSolved.opened + ' mảnh, ở giây thứ ' + Math.round(S.pz.classSolved.ms / 1000) + '.') : null,
+          rows.length ? h('p',{class:'pz-sum'}, solved + '/' + rows.length + ' người chơi trên điện thoại đoán đúng') : null,
+          rows.length ? h('div',{class:'pz-list'}, ...pzRows(10)) : null));
     }
   };
   VIEWS.r3_ai = {
