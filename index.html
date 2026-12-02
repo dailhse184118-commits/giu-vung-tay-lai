@@ -298,8 +298,8 @@ body.player{font-size:17px;background:linear-gradient(180deg,#0E3540 0%,var(--ni
 .card .big-ico{width:44px;height:44px;color:var(--lantern);stroke-width:1.6;margin-bottom:6px}
 .field{display:grid;gap:6px;margin-bottom:14px}
 .field label,.field .lbl{font-weight:600}
-input[type=text],textarea{width:100%;font:inherit;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:rgba(0,0,0,.28);color:#fff}
-input[type=text]::placeholder,textarea::placeholder{color:#8fb0b6}
+input[type=text],input[type=password],textarea{width:100%;font:inherit;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:rgba(0,0,0,.28);color:#fff}
+input[type=text]::placeholder,input[type=password]::placeholder,textarea::placeholder{color:#8fb0b6}
 textarea{min-height:110px;resize:vertical}
 .boat-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .boat-pick button{border:1.5px solid var(--line);background:rgba(0,0,0,.22);border-radius:14px;padding:12px 6px;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:84px}
@@ -392,6 +392,7 @@ textarea{min-height:110px;resize:vertical}
   .cz{font-size:1.4em}
   .card h1{font-size:2.6em}
 }
+body.player.login .p-app{margin:0 auto;width:auto;max-width:460px;padding-top:max(8vh,24px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -473,6 +474,10 @@ const SCORE_RULES = [
   ['Hoa tiêu số', 'Gửi ý tưởng: 100 điểm. AI chấm thang 10, mỗi điểm AI được thêm 30. Top 3 của AI thưởng thêm 150, 100, 50.'],
 ];
 const STALE_MS = 25000;
+// projector login (the password is stored only as its SHA-256 hash)
+const ADMIN_USER = 'admin';
+const ADMIN_PASS_SHA256 = '6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b';
+const ADMIN_TOKEN = 'ok-' + ADMIN_PASS_SHA256.slice(0, 16);
 
 /* ================= HELPERS ================= */
 const qs = new URLSearchParams(location.search);
@@ -2061,7 +2066,36 @@ function startPlayer(){
 }
 
 if (!window.supabase){ root.replaceChildren(h('p',{style:'padding:24px'},'Không tải được thư viện kết nối. Kiểm tra mạng rồi tải lại trang.')); }
-else if (IS_HOST) startHost(); else startPlayer();
+else if (IS_HOST) { if (lsGet('gvtl-admin') === ADMIN_TOKEN) startHost(); else hostLogin(); }
+else startPlayer();
+
+/* ---- host login: keeps casual visitors away from the projector screen (client-side only, not real security) ---- */
+function hostLogin(){
+  document.body.className = 'player login';
+  const user =h('input',{type:'text', id:'autofocus', maxlength:'40', autocomplete:'username', placeholder:'Tên đăng nhập'});
+  const pass = h('input',{type:'password', id:'hostPass', maxlength:'60', autocomplete:'current-password', placeholder:'Mật khẩu'});
+  const err = h('p',{class:'err', hidden:true, role:'alert'}, 'Sai tên đăng nhập hoặc mật khẩu.');
+  const submit = async e => {
+    e.preventDefault(); err.hidden = true;
+    const ok = user.value.trim().toLowerCase() === ADMIN_USER && await sha256(pass.value) === ADMIN_PASS_SHA256;
+    if (!ok){ err.hidden = false; pass.value = ''; pass.focus(); return; }
+    lsSet('gvtl-admin', ADMIN_TOKEN);
+    root.replaceChildren(); startHost();
+  };
+  root.replaceChildren(h('div',{class:'p-app'},
+    h('div',{class:'card'}, icon('lock','big-ico'), h('h1',null, h('span',null,'HCM202 · Nhóm 2'), 'Đăng nhập người dẫn'),
+      h('p',{class:'muted'},'Chỉ người dẫn trò chơi mới mở được màn chiếu.'),
+      h('form',{onsubmit:submit},
+        h('div',{class:'field'}, h('label',{for:'autofocus'},'Tên đăng nhập'), user),
+        h('div',{class:'field'}, h('label',{for:'hostPass'},'Mật khẩu'), pass),
+        err, h('button',{class:'btn full', type:'submit'}, icon('anchor'), 'Mở màn chiếu'))),
+    h('a',{class:'btn ghost full', href: location.pathname}, icon('home'), 'Về trang chủ')));
+  user.focus();
+}
+async function sha256(s){
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(s)));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
 </script>
 </body>
 </html>
