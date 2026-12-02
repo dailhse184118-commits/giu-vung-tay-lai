@@ -359,6 +359,24 @@ textarea{min-height:110px;resize:vertical}
 .lb-sum{margin:0;font-weight:800;text-shadow:0 4px 16px rgba(0,0,0,.8)}
 .bcell .rk,.res-row .rk{font-family:var(--f-display);color:var(--lantern);font-variant-numeric:tabular-nums;min-width:1.3em}
 .res-sum{margin:0 0 .3em;font-weight:800;color:var(--lantern)}
+.final{height:100%;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:3vw;align-items:center}
+.final .display{font-size:clamp(2.2rem,4.2vw,4.4rem)}
+.final .display span{display:block;font-size:.45em;color:var(--lantern);letter-spacing:.08em}
+.fin-list{list-style:none;margin:1em 0 0;padding:0;display:grid;gap:.55em}
+.fin-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:1em;align-items:center;padding:.6em 1.1em;border-radius:16px}
+.fin-row.top1{border-color:var(--lantern);background:rgba(242,179,61,.16)}
+.fin-row .rk{font-family:var(--f-display);font-size:2.4em;font-weight:800;color:var(--lantern);min-width:1.2em;text-align:center}
+.fin-row .nm{font-weight:800;font-size:1.45em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fin-row .br{color:var(--mist);font-size:.8em}
+.fin-row .pt{font-family:var(--f-display);font-size:2.2em;font-weight:800;font-variant-numeric:tabular-nums;text-align:right;line-height:1}
+.fin-row .pt small{display:block;font-family:var(--f-ui);font-size:.32em;color:var(--mist);font-weight:400}
+.final .res-row{grid-template-columns:minmax(0,1fr) auto}
+.fin-nm{min-width:0;overflow:hidden}
+.fin-nm small{display:block;font-weight:400;color:var(--mist);font-size:.78em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fin-rules{margin-top:.8em;padding-top:.6em;border-top:1px solid var(--line);font-size:.72em;color:var(--mist)}
+.fin-rules p{margin:.25em 0}
+.pscore{font-weight:800;color:var(--lantern);font-variant-numeric:tabular-nums;white-space:nowrap}
+.fin-me{font-family:var(--f-display);font-size:3em;font-weight:800;color:var(--lantern);margin:.1em 0;line-height:1}
 /* laptop / desktop players: river on the left, the game board on the right */
 @media (min-width:900px) and (min-aspect-ratio:1/1){
   body.player{font-size:18px}
@@ -440,6 +458,17 @@ function isHcmGuess(s){
   return k === 'hcm' || ['hochiminh','bacho','nguyenaiquoc','nguyentatthanh','nguyensinhcung','chutichho'].some(x => k.includes(x));
 }
 function pzPoints(opened, msLeft){ return (6 - Math.max(1, opened)) * 100 + Math.max(0, Math.round(msLeft / 1000)); }
+// rounds 1 and 2: reaching the dock = 500 + 5 per second to spare - 20 per crash (at least 300); otherwise 30 per tile of the furthest run
+function runPoints(d, k, best, totalMs){
+  if (d != null) return Math.max(300, 500 + Math.round(Math.max(0, totalMs - d) / 1000) * 5 - k * 20);
+  return (best || 0) * 30;
+}
+const IDEA_PTS = 100, VOTE_PTS = 50, AI_BONUS = [150, 100, 50], GIFT_TOP = 5;
+const SCORE_RULES = [
+  ['Vòng 1 và 2', 'Về bến: 500 điểm, cộng 5 điểm mỗi giây còn dư, trừ 20 điểm mỗi lần đâm đá (ít nhất 300). Chưa về bến: 30 điểm mỗi thẻ đúng.'],
+  ['Ai đây?', 'Đoán đúng: càng ít mảnh, càng nhanh thì càng nhiều điểm (tối đa khoảng 620).'],
+  ['Hoa tiêu số', 'Gửi ý tưởng: 100 điểm, mỗi phiếu bầu nhận được thêm 50 điểm, top 3 AI chấm thêm 150, 100, 50.'],
+];
 const STALE_MS = 25000;
 
 /* ================= HELPERS ================= */
@@ -877,6 +906,9 @@ function startHost(){
       o.R = R; o.rid = S.startedAt;
     }
     if (S.phase === 'r_end' || S.phase === 'debrief') o.res = S.res;
+    const sc = scores();
+    o.SC = Object.fromEntries(sc.map(x => [x.id, [x.total, x.rank]]));
+    if (S.phase === 'final') o.FIN = sc.map(x => [x.id, x.rank, x.total, x.r1, x.r2, x.pz, x.idea]);
     if (S.phase === 'r3_idea' || S.phase === 'r3_vote' || S.phase === 'r3_ai' || S.phase === 'r3_top') o.I = S.ideas.filter(i => !i.hid).map(i => [i.id, i.pid, i.x]);
     if (S.phase === 'r3_ai' && S.ai){
       o.AI = S.ai.status === 'done' ? { st:'done', top: S.ai.ranking.slice(0, 3).map(r => [r.id, r.score, r.reason]) } : { st: S.ai.status };
@@ -979,9 +1011,26 @@ function startHost(){
   }
   function endRound(){
     if (S.phase !== 'play') return;
-    const out = {};
-    for (const r of ranked()) out[r.id] = { best:r.best, k:r.k, d:r.d };
+    const out = {}, total = S.endsAt - S.startedAt;
+    for (const r of ranked()) out[r.id] = { best:r.best, k:r.k, d:r.d, pts: runPoints(r.d, r.k, r.best, total) };
     S.res[S.round] = out; S.phase = 'r_end'; sfx('end'); dirty();
+  }
+  // ---- overall score: rounds 1 and 2, "Ai đây?", and the ideas round ----
+  function scores(){
+    const T = {};
+    const add = (id, key, v) => { if (!v || S.kicked[id]) return; const t = T[id] || (T[id] = { id, r1:0, r2:0, pz:0, idea:0, total:0 }); t[key] += v; t.total += v; };
+    for (const r of [1, 2]) for (const [id, x] of Object.entries(S.res[r] || {})) if (x && !x.idle) add(id, 'r' + r, x.pts || 0);
+    if (S.pz && S.pz.solved) for (const [id, s] of Object.entries(S.pz.solved)) add(id, 'pz', s.pts || 0);
+    const t = tally();
+    for (const i of S.ideas) if (!i.hid) add(i.pid, 'idea', IDEA_PTS + VOTE_PTS * (t[i.id] || 0));
+    if (S.ai && S.ai.status === 'done'){
+      const byId = Object.fromEntries(S.ideas.map(i => [i.id, i]));
+      S.ai.ranking.filter(r => byId[r.id] && !byId[r.id].hid).slice(0, 3).forEach((r, n) => add(byId[r.id].pid, 'idea', AI_BONUS[n]));
+    }
+    const list = Object.values(T).map(x => ({ ...x, n: S.players[x.id] ? S.players[x.id].n : 'Ẩn danh' }))
+      .sort((a, c) => c.total - a.total || a.n.localeCompare(c.n));
+    list.forEach((x, i) => { x.rank = i && list[i - 1].total === x.total ? list[i - 1].rank : i + 1; });
+    return list;
   }
   function tally(){ const t = {}; for (const [pid, iid] of Object.entries(S.votes)){ if (S.players[pid] || pid === HOST_VOTER) t[iid] = (t[iid]||0) + 1; } return t; }
   const HOST_VOTER = '__host';
@@ -1045,7 +1094,7 @@ function startHost(){
   function bootRiver(){ if (river || !window.THREE) return; try { river = createRiver(canvas, labels); } catch(e){ river = null; } queueRender(); }
   loadThree(bootRiver);
 
-  const VEIL = { lobby:.72, r1_rules:.7, play:0, r_end:.8, r2_helm:.7, debrief:.82, r3_idea:.78, r3_vote:.84, r3_ai:.88, r3_top:.8, pz_rules:.8, pz_play:.86, pz_end:.82 };
+  const VEIL = { lobby:.72, r1_rules:.7, play:0, r_end:.8, r2_helm:.7, debrief:.82, r3_idea:.78, r3_vote:.84, r3_ai:.88, r3_top:.8, final:.86, pz_rules:.8, pz_play:.86, pz_end:.82 };
   function syncRiver(){
     veil.style.setProperty('--veil', VEIL[S.phase] ?? .6);
     if (!river) return;
@@ -1075,7 +1124,7 @@ function startHost(){
   function siteUrl(){ return location.host + location.pathname.replace('index.html',''); }
   function qrSvg(text){ try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize:8, margin:1, scalable:true }); } catch(e){ return ''; } }
   const activeCount = () => Object.values(S.players).filter(active).length;
-  const PHASE_LABEL = { lobby:'Sảnh chờ', r1_rules:'Vòng 1', play:'Đang chơi', r_end:'Kết thúc vòng', r2_helm:'Vòng 2', debrief:'So sánh', r3_idea:'Vòng 4', r3_vote:'Bình chọn', r3_ai:'AI phân tích', r3_top:'Kết quả', pz_rules:'Vòng 3', pz_play:'Ai đây?', pz_end:'Lộ diện' };
+  const PHASE_LABEL = { lobby:'Sảnh chờ', r1_rules:'Vòng 1', play:'Đang chơi', r_end:'Kết thúc vòng', r2_helm:'Vòng 2', debrief:'So sánh', r3_idea:'Vòng 4', r3_vote:'Bình chọn', r3_ai:'AI phân tích', r3_top:'Kết quả', pz_rules:'Vòng 3', pz_play:'Ai đây?', pz_end:'Lộ diện', final:'Tổng kết' };
 
   function render(){
     const ok = downReady && upReady;
@@ -1164,7 +1213,10 @@ function startHost(){
         kids.push(G('Quay lại bình chọn', () => go('r3_vote'), 'back'), G('Chạy lại AI', runAI, 'spark'), h('div',{class:'spacer'}), P('Công bố theo phiếu bầu', () => go('r3_top')));
         break;
       case 'r3_top':
-        kids.push(h('span',{class:'hint'}, 'Cảm ơn thầy và các bạn đã lên thuyền cùng Nhóm 2.'), h('div',{class:'spacer'}));
+        kids.push(G('Quay lại bình chọn', () => go('r3_vote'), 'back'), h('div',{class:'spacer'}), P('Bảng xếp hạng chung', () => go('final')));
+        break;
+      case 'final':
+        kids.push(G('Ba giải pháp hay nhất', () => go('r3_top'), 'back'), h('span',{class:'hint'}, 'Cảm ơn thầy và các bạn đã lên thuyền cùng Nhóm 2.'), h('div',{class:'spacer'}));
         break;
     }
     if (S.phase === 'lobby'){
@@ -1229,7 +1281,7 @@ function startHost(){
             h('li',null,'Mỗi người tự chèo một thuyền. Điện thoại của bạn có đủ thẻ chữ của cả câu, lẫn vài thẻ gây nhiễu.'),
             h('li',null,'Câu hiện dạng ô trống' + ((S.hint == null ? 1 : S.hint) === 0 ? '' : ', cứ 5 giây lộ thêm 1 tiếng') + '. Không ai chỉ đường.'),
             h('li',null,'Chạm sai thẻ hoặc thẻ gây nhiễu: thuyền đâm đá, quay về vạch xuất phát.'),
-            h('li',null, S.dur + ' giây. Ai về bến nhanh nhất thắng.'))),
+            h('li',null, S.dur + ' giây. Về bến được 500 điểm, cộng 5 điểm mỗi giây còn dư, trừ 20 điểm mỗi lần đâm đá.'))),
         h('section',{class:'callout panel'}, icon('hush'), h('p',{class:'display'},'Tự chèo, không hỏi bài'), h('p',{class:'muted'},'Không nói chuyện, không nhìn máy bạn bên cạnh.')));
     }
   };
@@ -1242,7 +1294,7 @@ function startHost(){
             h('li',null,'Vẫn mỗi người một thuyền, một bộ thẻ riêng.'),
             h('li',null,'Lần này người cầm lái đã vạch sẵn hải trình: cả câu hiện rõ trên màn chiếu và trên điện thoại của bạn.'),
             h('li',null,'Bạn vẫn phải tự chạm từng thẻ theo đúng thứ tự, tránh thẻ gây nhiễu.'),
-            h('li',null, S.dur + ' giây. So xem cả lớp về bến nhanh hơn vòng 1 bao nhiêu.'))),
+            h('li',null, S.dur + ' giây, tính điểm như vòng 1. So xem cả lớp về bến nhanh hơn vòng 1 bao nhiêu.'))),
         h('section',{class:'callout panel'}, icon('anchor'), h('p',{class:'display'},'Nhìn theo người cầm lái'), h('p',{class:'muted'},'Đường đi đã rõ, việc chèo vẫn là của mỗi người.')));
     }
   };
@@ -1295,7 +1347,7 @@ function startHost(){
           rows.length ? h('p',{class:'res-sum'}, done + '/' + rows.length + ' người về bến') : null,
           ...(rows.length ? rows.slice(0, 10).map(({x, n:name}, i) => h('div',{class:'res-row'},
             h('b',null, h('span',{class:'rk'}, String(i + 1)), name),
-            x.d != null ? h('span',{class:'ok'}, 'Về bến · ' + fmtS(x.d)) : h('span',{class:'muted'}, 'Chưa về bến · xa nhất ' + x.best + '/' + n),
+            x.d != null ? h('span',{class:'ok'}, 'Về bến · ' + fmtS(x.d) + ' · ' + (x.pts || 0) + ' điểm') : h('span',{class:'muted'}, 'Xa nhất ' + x.best + '/' + n + ' · ' + (x.pts || 0) + ' điểm'),
             h('span',{class:'k'}, icon('crash'), String(x.k)))) : [h('p',{class:'muted'},'Chưa có ai ra khơi ở vòng này.')])));
     }
   };
@@ -1529,6 +1581,25 @@ function startHost(){
         })));
     }
   };
+  VIEWS.final = {
+    build(){
+      const list = scores(), top = list.filter(x => x.rank <= GIFT_TOP), rest = list.filter(x => x.rank > GIFT_TOP).slice(0, 10);
+      sfx('dock');
+      const br = x => 'V1 ' + x.r1 + ' · V2 ' + x.r2 + ' · Ai đây ' + x.pz + ' · Ý tưởng ' + x.idea;
+      return h('div',{class:'final'},
+        h('section',null, h('h1',{class:'display'}, h('span',null,'Bảng xếp hạng chung'), 'Top ' + GIFT_TOP + ' nhận quà'),
+          top.length ? h('ol',{class:'fin-list'}, ...top.map(x => h('li',{class:'fin-row panel' + (x.rank === 1 ? ' top1' : '')},
+            h('div',{class:'rk'}, String(x.rank)),
+            h('div',null, h('div',{class:'nm'}, x.n), h('div',{class:'br'}, br(x))),
+            h('div',{class:'pt'}, String(x.total), h('small',null,'điểm')))))
+            : h('p',{class:'muted'}, 'Chưa có ai ghi điểm.')),
+        h('section',{class:'results panel'},
+          h('p',{class:'res-sum'}, list.length + ' người có điểm'),
+          ...(rest.length ? rest.map(x => h('div',{class:'res-row'}, h('b',null, h('span',{class:'rk'}, String(x.rank)), h('span',{class:'fin-nm'}, x.n, h('small',null, br(x)))), h('span',{class:'ok'}, x.total + ' điểm')))
+            : [h('p',{class:'muted'}, 'Không còn ai khác.')]),
+          h('div',{class:'fin-rules'}, ...SCORE_RULES.map(([k, v]) => h('p',null, h('b',null, k + ': '), v)))));
+    }
+  };
   VIEWS.r3_top = {
     build(){
       const t = top3(); sfx('dock');
@@ -1631,10 +1702,12 @@ function startPlayer(){
     river.sync(lanes);
   }
 
+  function myScore(){ const s = ST && ST.SC && ST.SC[ME.pid]; return s ? s[0] : null; }
   function topBar(){
     const fresh = ST && Date.now() - recvAt < 8000;
     return h('div',{class:'p-top'},
       h('div',{class:'me'}, icon('anchor'), h('span',null, ME.n || 'Giữ vững tay lái')),
+      myScore() != null ? h('span',{class:'pscore'}, myScore() + ' điểm') : null,
       h('div',{class:'spacer'}),
       h('span',{style:'display:inline-flex;align-items:center;gap:6px'}, h('i',{class:'dot' + (connected && fresh ? ' on' : '')}), CODE ? 'Phòng ' + CODE : ''));
   }
@@ -1644,7 +1717,7 @@ function startPlayer(){
     const tEl = document.getElementById('ptimer');
     if (tEl && !force){ const s = Math.ceil(timeLeft()/1000); tEl.textContent = s; tEl.classList.toggle('low', s <= 10); }
     const { sig, build } = view();
-    const topSig = (connected ? 1 : 0) + '|' + (ST && Date.now() - recvAt < 8000 ? 1 : 0);
+    const topSig = (connected ? 1 : 0) + '|' + (ST && Date.now() - recvAt < 8000 ? 1 : 0) + '|' + myScore();
     if (sig + topSig === lastSig) return;
     lastSig = sig + topSig;
     app.replaceChildren(topBar(), ...[].concat(build()).filter(Boolean));
@@ -1687,8 +1760,8 @@ function startPlayer(){
         if (res && res.d != null) rank = Object.values(ST.res[ST.r]).filter(x => x && x.d != null && x.d < res.d).length + 1;
         return { sig:'end|' + ST.r + '|' + JSON.stringify(res) + '|' + rank, build: () => [h('div',{class:'card'},
           !res || res.idle ? h('h1',null, h('span',null,'Hết vòng ' + ST.r), 'Vòng này bạn chưa ra khơi')
-            : res.d != null ? [h('h1',{class:'won'}, h('span',null,'Hết vòng ' + ST.r), 'Về bến sau ' + fmtS(res.d)), h('p',null,'Hạng ' + rank + ' · đâm đá ' + res.k + ' lần.')]
-            : [h('h1',{class:'lost'}, h('span',null,'Hết vòng ' + ST.r), 'Chưa về bến'), h('p',null,'Đi xa nhất ' + res.best + '/' + n + ' · đâm đá ' + res.k + ' lần.')],
+            : res.d != null ? [h('h1',{class:'won'}, h('span',null,'Hết vòng ' + ST.r), 'Về bến sau ' + fmtS(res.d)), h('p',null,'Hạng ' + rank + ' · đâm đá ' + res.k + ' lần · ', h('b',null, '+' + (res.pts || 0) + ' điểm'))]
+            : [h('h1',{class:'lost'}, h('span',null,'Hết vòng ' + ST.r), 'Chưa về bến'), h('p',null,'Đi xa nhất ' + res.best + '/' + n + ' · đâm đá ' + res.k + ' lần · ', h('b',null, '+' + (res.pts || 0) + ' điểm'))],
           h('p',{class:'sub'},'Câu đúng là'), h('p',{class:'quote'}, '“' + ROUNDS[ST.r].quote + '”'))] };
       }
       case 'debrief': return { sig:'debrief', build: () => card('eye','Nhìn lên màn chiếu','Cùng so sánh hai vòng chơi.') };
@@ -1700,6 +1773,7 @@ function startPlayer(){
           const status = h('p',{class:'err', hidden:true});
           return [h('div',{class:'card'}, h('h2',null, h('span',null,'Vòng 4 · Hoa tiêu số'), R3_QUESTION),
             h('div',{class:'field', style:'margin-top:12px'}, h('label',{for:'idea'},'Giải pháp của bạn, tối đa 140 ký tự'), ta),
+            h('p',{class:'muted', style:'font-size:.85em;margin:0 0 10px'}, 'Gửi ý tưởng được ' + IDEA_PTS + ' điểm, mỗi phiếu bầu nhận được thêm ' + VOTE_PTS + ' điểm.'),
             h('button',{class:'btn full', onclick:async e => {
               const btn = e.currentTarget, v = clean(ta.value, 140);
               if (!v){ status.textContent = 'Viết vài chữ cho ý tưởng của bạn trước đã.'; status.hidden = false; return; }
@@ -1742,11 +1816,23 @@ function startPlayer(){
             h('p',{class:'muted'}, t[2] + ' · ' + Number(t[1]).toFixed(1).replace('.', ',') + '/10 · ' + who(byId[t[0]][1])))),
           top.some(t => byId[t[0]][1] === ME.pid) ? h('p',{class:'won', style:'margin-top:10px'},'Ý tưởng của bạn lọt top 3 của AI!') : null)] };
       }
+      case 'final': {
+        const fin = ST.FIN || [], mine = fin.find(f => f[0] === ME.pid), top = fin.filter(f => f[1] <= GIFT_TOP);
+        const nm = id => ST.P[id] ? ST.P[id][0] : 'Ẩn danh';
+        return { sig:'fin|' + JSON.stringify(fin.slice(0, 12)) + '|' + JSON.stringify(mine), build: () => [
+          h('div',{class:'card', style:'text-align:center'}, icon('lantern','big-ico'), h('h1',null, h('span',null,'Tổng kết'), mine ? 'Bạn xếp hạng ' + mine[1] : 'Bảng xếp hạng chung'),
+            mine ? h('p',{class:'fin-me'}, mine[2] + ' điểm') : h('p',{class:'muted'}, 'Bạn chưa có điểm ở lượt chơi này.'),
+            mine ? h('p',{class:'muted'}, 'V1 ' + mine[3] + ' · V2 ' + mine[4] + ' · Ai đây ' + mine[5] + ' · Ý tưởng ' + mine[6]) : null,
+            mine && mine[1] <= GIFT_TOP ? h('p',{class:'won', style:'font-weight:800;font-size:1.15em'}, 'Bạn lọt top ' + GIFT_TOP + '! Lên nhận quà nhé!') : null),
+          h('div',{class:'card'}, h('p',{class:'sub', style:'margin-top:0'}, 'Top ' + GIFT_TOP + ' nhận quà'),
+            ...top.map(f => h('p',{style:'margin:6px 0' + (f[0] === ME.pid ? ';color:var(--lantern);font-weight:800' : '')}, h('b',null, f[1] + '. '), nm(f[0]) + ' · ' + f[2] + ' điểm')),
+            h('p',{class:'muted', style:'margin-top:10px'}, 'Cảm ơn bạn đã lên thuyền cùng Nhóm 2!'))] };
+      }
       case 'r3_top': {
         const top = (ST.T || []).map(id => (ST.I || []).find(i => i[0] === id)).filter(Boolean);
         return { sig:'r3t|' + (ST.T || []).join(','), build: () => [h('div',{class:'card'}, icon('lantern','big-ico'), h('h1',null,'Hoa tiêu số xuất sắc'),
           ...top.map((i, n) => h('p',null, h('b',null, (n+1) + '. '), i[2] + ' · ' + (ST.P[i[1]] ? ST.P[i[1]][0] : 'Ẩn danh'))),
-          top.some(i => i[1] === ME.pid) ? h('p',{class:'won'},'Ý tưởng của bạn lọt top 3. Lên nhận quà nhé!') : null,
+          top.some(i => i[1] === ME.pid) ? h('p',{class:'won'},'Ý tưởng của bạn lọt top 3 bình chọn!') : null,
           h('p',{class:'muted', style:'margin-top:10px'},'Cảm ơn bạn đã lên thuyền cùng Nhóm 2!'))] };
       }
     }
