@@ -1,5 +1,5 @@
 // rank-ideas: ranks the class's round-3 solutions with an LLM.
-// The API key is read from the function's secrets (ANTHROPIC_API_KEY or GEMINI_API_KEY),
+// The API key is read from the function's secrets (ANTHROPIC_API_KEY, OPENAI_API_KEY / OpenAi_API_Key, or GEMINI_API_KEY),
 // which the project owner sets in the Supabase dashboard. The browser never sees it.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
@@ -46,6 +46,27 @@ async function askAnthropic(key: string, prompt: string) {
   return (data.content || []).filter((c: { type: string }) => c.type === "text").map((c: { text: string }) => c.text).join("");
 }
 
+async function askOpenAI(key: string, prompt: string) {
+  // try a current small model first, then an older one if this account does not have it
+  const attempts = [
+    { model: "gpt-5-mini", max_completion_tokens: 6000, reasoning_effort: "minimal" },
+    { model: "gpt-4o-mini", max_tokens: 4000, temperature: 0.3 },
+  ];
+  let lastErr = "lỗi không rõ";
+  for (const opts of attempts) {
+    const r = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + key, "content-type": "application/json" },
+      body: JSON.stringify({ ...opts, response_format: { type: "json_object" }, messages: [{ role: "user", content: prompt }] }),
+    });
+    const data = await r.json();
+    if (r.ok) return String(data?.choices?.[0]?.message?.content ?? "");
+    lastErr = "OpenAI " + r.status + ": " + (data?.error?.message || "lỗi không rõ");
+    if (r.status === 401 || r.status === 429) break;
+  }
+  throw new Error(lastErr);
+}
+
 async function askGemini(key: string, prompt: string) {
   const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent", {
     method: "POST",
@@ -73,12 +94,16 @@ Deno.serve(async (req: Request) => {
     if (!ideas.length) return json({ error: "Chưa có ý tưởng nào để chấm." }, 400);
 
     const anthropicKey = Deno.env.get("ANTHROPIC_API_KEY");
+    const openaiKey = Deno.env.get("OPENAI_API_KEY") || Deno.env.get("OpenAi_API_Key") || Deno.env.get("OPENAI_KEY");
     const geminiKey = Deno.env.get("GEMINI_API_KEY");
-    if (!anthropicKey && !geminiKey) {
-      return json({ error: "Chưa cài khóa AI. Vào Supabase, mục Edge Functions, Secrets, thêm GEMINI_API_KEY hoặc ANTHROPIC_API_KEY." }, 503);
+    if (!anthropicKey && !openaiKey && !geminiKey) {
+      return json({ error: "Chưa cài khóa AI. Vào Supabase, mục Edge Functions, Secrets, thêm OPENAI_API_KEY, GEMINI_API_KEY hoặc ANTHROPIC_API_KEY." }, 503);
     }
     const prompt = buildPrompt(question, ideas);
-    const text = anthropicKey ? await askAnthropic(anthropicKey, prompt) : await askGemini(geminiKey as string, prompt);
+    const provider = anthropicKey ? "anthropic" : openaiKey ? "openai" : "gemini";
+    const text = anthropicKey ? await askAnthropic(anthropicKey, prompt)
+      : openaiKey ? await askOpenAI(openaiKey, prompt)
+      : await askGemini(geminiKey as string, prompt);
 
     const start = text.indexOf("{"), end = text.lastIndexOf("}");
     if (start < 0 || end <= start) throw new Error("AI không trả về JSON.");
@@ -94,7 +119,7 @@ Deno.serve(async (req: Request) => {
       .filter((r: Ranked) => known.has(r.id) && !seen.has(r.id) && seen.add(r.id))
       .sort((a: Ranked, b: Ranked) => b.score - a.score);
     for (const i of ideas) if (!seen.has(i.id)) ranking.push({ id: i.id, score: 0, reason: "AI chưa chấm ý này." });
-    return json({ summary: String(parsed.summary ?? "").slice(0, 300), ranking, provider: anthropicKey ? "anthropic" : "gemini" });
+    return json({ summary: String(parsed.summary ?? "").slice(0, 300), ranking, provider });
   } catch (e) {
     return json({ error: "AI gặp lỗi: " + (e instanceof Error ? e.message : String(e)) }, 502);
   }
