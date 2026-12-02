@@ -346,6 +346,19 @@ textarea{min-height:110px;resize:vertical}
 .won{color:#7FE0B9}
 .lost{color:#F08A74}
 .err{color:#F08A74;font-weight:600}
+/* individual play: a full set of 11 tiles per player, leaderboard on the projector */
+.hand{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.wtile{font-size:1.35em;min-height:2.4em;padding:8px 6px;overflow-wrap:normal}
+@media (max-width:899px){ body.player.run-mode .p-scene{height:20vh;min-height:110px} }
+.crowd{min-height:0}
+.crowd .chips{max-height:34vh;overflow:auto}
+.helm-banner{flex:1;min-width:0;padding:.6em .9em;border-radius:16px;display:grid;gap:.4em;align-self:center}
+.helm-banner .lbl{display:flex;align-items:center;gap:.4em;color:var(--lantern);font-weight:800;font-size:.85em}
+.helm-banner .tile{font-size:1.2em}
+.lb{display:grid;gap:.5vh}
+.lb-sum{margin:0;font-weight:800;text-shadow:0 4px 16px rgba(0,0,0,.8)}
+.bcell .rk,.res-row .rk{font-family:var(--f-display);color:var(--lantern);font-variant-numeric:tabular-nums;min-width:1.3em}
+.res-sum{margin:0 0 .3em;font-weight:800;color:var(--lantern)}
 /* laptop / desktop players: river on the left, the game board on the right */
 @media (min-width:900px) and (min-aspect-ratio:1/1){
   body.player{font-size:18px}
@@ -355,7 +368,7 @@ textarea{min-height:110px;resize:vertical}
   .p-labels .dock-label{font-size:1.5em}
   .flash{right:auto;width:58vw;height:100vh;font-size:2.8em}
   .hand{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-  .wtile{font-size:2em;min-height:2.8em}
+  .wtile{font-size:1.6em;min-height:2.4em}
   .wtile:hover{transform:translateY(-2px)}
   .cz{font-size:1.4em}
   .card h1{font-size:2.6em}
@@ -659,9 +672,10 @@ function createRiver(canvas, labelLayer, opts){
   const boats = BOATS.map((b, i) => {
     const m = makeBoat(b.color);
     m.g.scale.setScalar(1.35); m.g.position.set(START_X, 0, LANE_Z[i]); scene.add(m.g);
-    const label = h('div',{class:'blabel'}, lamp(b.color), h('span',null,b.name), h('span',{class:'k'}));
+    const nameEl = h('span',null,'');
+    const label = h('div',{class:'blabel'}, lamp(b.color), nameEl, h('span',{class:'k'}));
     labelLayer.append(label);
-    return { ...m, label, x:START_X, target:START_X, crashT:0, wonT:0, idle:false, won:false, crashes:0, i };
+    return { ...m, label, nameEl, key:null, x:START_X, target:START_X, crashT:0, wonT:0, idle:false, won:false, crashes:0, i };
   });
   const dockLabel = h('div',{class:'dock-label'}, 'BẾN'); labelLayer.append(dockLabel);
 
@@ -731,8 +745,8 @@ function createRiver(canvas, labelLayer, opts){
     else if (mode === 'follow' && boats[followIdx]){
       const fb = boats[followIdx], fz = LANE_Z[followIdx];
       const portrait = camera.aspect < 1;
-      tp = portrait ? new T.Vector3(fb.x - 1.5, 12, fz + 13) : new T.Vector3(fb.x - 4, 11, fz + 13);
-      tl = portrait ? new T.Vector3(fb.x + 3, 0, fz - 1) : new T.Vector3(Math.min(fb.x + 5, END_X + 2), 0, fz - 2);
+      tp = portrait ? new T.Vector3(fb.x + 0.5, 12, fz + 13) : new T.Vector3(fb.x - 0.5, 11, fz + 13);
+      tl = portrait ? new T.Vector3(fb.x + 2, 0, fz - 1) : new T.Vector3(Math.min(fb.x + 2.5, END_X + 2), 0, fz - 2);
     }
     else {
       const a = t*0.05;
@@ -789,9 +803,12 @@ function createRiver(canvas, labelLayer, opts){
     setFollow(i){ followIdx = i; boats.forEach((b, k) => b.label.classList.toggle('mine', k === i)); },
     fit,
     setIdeas(n){ ideaLanterns = Math.max(0, Math.min(MAXF - floatCount, n)); },
-    sync(stateByBoat){
+    // lanes: array of 6 entries, each null (empty lane) or { key, name, frac, won, crashes, cs }
+    sync(lanes){
       BOATS.forEach((bd, i) => {
-        const b = boats[i], s = stateByBoat[bd.id] || { frac:0, idle:false, won:false, crashes:0, cs:0 };
+        const b = boats[i], s = lanes[i] || { idle:true, frac:0, won:false, crashes:0, cs:0 };
+        if (s.key !== b.key){ b.key = s.key; b.cs = s.cs || 0; b.won = !!s.won; }
+        b.nameEl.textContent = s.name || '';
         b.idle = !!s.idle;
         b.target = START_X + s.frac*(END_X - START_X);
         if (b.cs != null && s.cs > b.cs){ b.crashT = 1; burst(b.x + 1, .4, LANE_Z[i], 46, '#cfe8ff', 1); }
@@ -813,7 +830,7 @@ function createRiver(canvas, labelLayer, opts){
 function startHost(){
   document.body.className = 'host';
   const fresh = (code, players) => ({ code, hid: rid(10), v: 1, phase:'lobby', round:0, dur:60, hint:1,
-    players: players || {}, kicked:{}, R:null, keys:{}, res:{}, helm:{}, ideas:[], votes:{}, startedAt:0, endsAt:0 });
+    players: players || {}, kicked:{}, R:null, res:{}, ideas:[], votes:{}, startedAt:0, endsAt:0 });
   let S = lsGet('gvtl-host');
   if (!S || !S.code || qs.get('new') === '1') S = fresh(roomCode());
   lsSet('gvtl-host', S);
@@ -838,10 +855,16 @@ function startHost(){
   setInterval(() => { if (Date.now() - lastBc > 2500) broadcast(); }, 1000);
 
   const active = p => p && (Date.now() - p.seen) < STALE_MS;
-  function crewOf(boatId){ return Object.entries(S.players).filter(([id,p]) => p.b === boatId && active(p)).map(([id]) => id); }
+  // everyone plays their own boat: rank players by finish time, then distance, then fewest crashes
+  function ranked(){
+    const R = S.R || {};
+    return Object.entries(S.players).filter(([id, p]) => active(p) || R[id])
+      .map(([id, p]) => { const x = R[id] || { g:0, k:0, best:0, d:null }; return { id, n:p.n, g:x.g, k:x.k, best:x.best, d:x.d }; })
+      .sort((a, c) => (a.d ?? 1e12) - (c.d ?? 1e12) || c.g - a.g || c.best - a.best || a.k - c.k || a.n.localeCompare(c.n));
+  }
 
   function snapshot(){
-    const P = {}; for (const [id,p] of Object.entries(S.players)) P[id] = [p.n, p.b];
+    const P = {}; for (const [id,p] of Object.entries(S.players)) P[id] = [p.n];
     const o = { v:S.v, hid:S.hid, code:S.code, ph:S.phase, r:S.round, dur:S.dur, hint: S.hint == null ? 1 : S.hint, P };
     if (S.phase === 'play' || S.phase === 'pz_play') o.left = Math.max(0, S.endsAt - Date.now());
     if ((S.phase === 'pz_play' || S.phase === 'pz_end') && S.pz){
@@ -850,15 +873,9 @@ function startHost(){
     }
     if (S.R && (S.phase === 'play' || S.phase === 'r_end')){
       const R = {};
-      for (const b of BOATS){
-        const x = S.R[b.id]; if (!x) continue;
-        const e = { c: x.cards.map(c => [c.id, c.t, c.h, c.p ? 1 : 0]), g:x.prog, k:x.crash, d:x.done, s:x.cs, idle:x.idle ? 1 : 0, hm:x.helm || null };
-        if (S.round === 2 && x.helm) e.key = S.keys[b.id];
-        R[b.id] = e;
-      }
-      o.R = R;
+      for (const [id, x] of Object.entries(S.R)) R[id] = [x.g, x.k, x.d];
+      o.R = R; o.rid = S.startedAt;
     }
-    if (S.phase === 'r2_helm') o.H = S.helm;
     if (S.phase === 'r_end' || S.phase === 'debrief') o.res = S.res;
     if (S.phase === 'r3_idea' || S.phase === 'r3_vote' || S.phase === 'r3_ai' || S.phase === 'r3_top') o.I = S.ideas.filter(i => !i.hid).map(i => [i.id, i.pid, i.x]);
     if (S.phase === 'r3_ai' && S.ai){
@@ -873,31 +890,21 @@ function startHost(){
     if (!m || typeof m.pid !== 'string' || m.pid.length > 40 || S.kicked[m.pid]) return;
     const now = Date.now(), p = S.players[m.pid];
     if (m.t === 'join'){
-      const n = clean(m.n, 24), b = boatOf(m.b) ? m.b : null;
-      if (!n || !b) return;
+      const n = clean(m.n, 24);
+      if (!n) return;
       if (p){
         const wasActive = active(p); p.seen = now;
-        let changed = false;
-        if (p.n !== n){ p.n = n; changed = true; }
-        if (p.b !== b && S.phase !== 'play'){ if (S.helm[p.b] === m.pid) delete S.helm[p.b]; p.b = b; changed = true; }
-        if (changed || !wasActive) dirty(); else queueRender();
+        if (p.n !== n || !wasActive){ p.n = n; dirty(); } else queueRender();
       } else {
         if (Object.keys(S.players).length >= 90) return;
-        S.players[m.pid] = { n, b, seen: now }; dirty();
+        S.players[m.pid] = { n, seen: now }; dirty();
       }
       return;
     }
     if (!p) return;
     p.seen = now;
     if (m.t === 'hello'){ scheduleBc(); return; }
-    if (m.t === 'drop') return handleDrop(m, p);
-    if (m.t === 'helm'){
-      if (S.phase !== 'r2_helm') return;
-      const cur = S.helm[p.b];
-      if (!cur || !active(S.players[cur]) || S.players[cur].b !== p.b){ S.helm[p.b] = m.pid; dirty(); }
-      return;
-    }
-    if (m.t === 'unhelm'){ if (S.phase === 'r2_helm' && S.helm[p.b] === m.pid){ delete S.helm[p.b]; dirty(); } return; }
+    if (m.t === 'prog') return handleProg(m);
     if (m.t === 'idea'){
       if (S.phase !== 'r3_idea') return;
       const x = clean(m.x, 140); if (!x) return;
@@ -939,48 +946,33 @@ function startHost(){
   function pzBoard(){
     const pz = S.pz || { prog:{}, solved:{}, wrong:{} };
     return Object.entries(S.players).filter(([id, p]) => active(p) || pz.solved[id] || pz.prog[id])
-      .map(([id, p]) => ({ id, n:p.n, b:p.b, opened: pz.prog[id] || 0, sol: pz.solved[id] || null }))
+      .map(([id, p]) => ({ id, n:p.n, opened: pz.prog[id] || 0, sol: pz.solved[id] || null }))
       .sort((a, c) => (c.sol ? c.sol.pts : -1) - (a.sol ? a.sol.pts : -1) || c.opened - a.opened || a.n.localeCompare(c.n));
   }
 
-  function handleDrop(m, p){
-    if (S.phase !== 'play' || !S.R) return;
-    const x = S.R[p.b]; if (!x || x.idle || x.done != null) return;
-    const card = x.cards.find(c => c.id === m.c);
-    if (!card || card.h !== m.pid || card.p) return;
-    const key = S.keys[p.b];
-    if (key[x.prog] === card.id){
-      card.p = true; x.prog++; x.best = Math.max(x.best, x.prog);
-      if (x.prog === key.length){ x.done = Date.now() - S.startedAt; sfx('dock'); checkAllDone(); } else sfx('step');
-    } else {
-      x.crash++; x.cs++; x.prog = 0; x.cards.forEach(c => c.p = false); sfx('crash');
-    }
+  // each phone runs its own boat and reports progress; the host keeps the latest report per player
+  let lastSfx = {};
+  function sfxThrottled(kind, gap){ const now = Date.now(); if (now - (lastSfx[kind] || 0) < gap) return; lastSfx[kind] = now; sfx(kind); }
+  function handleProg(m){
+    if (S.phase !== 'play' || !S.R || m.id !== S.startedAt) return;
+    const n = ROUNDS[S.round].words.length;
+    const int = (v, max) => Math.max(0, Math.min(max, Math.floor(+v || 0)));
+    const x = S.R[m.pid] || (S.R[m.pid] = { g:0, k:0, best:0, d:null, q:-1 });
+    const q = int(m.q, 1e9);
+    if (q <= x.q || x.d != null) return;
+    x.q = q;
+    const g = int(m.g, n), k = int(m.k, 9999);
+    if (k > x.k) sfxThrottled('crash', 700);
+    x.g = g; x.k = k; x.best = Math.max(x.best, g, int(m.b, n));
+    if (g === n){ x.d = Date.now() - S.startedAt; sfxThrottled('dock', 400); checkAllDone(); }
     dirty();
   }
   function checkAllDone(){
-    const list = BOATS.map(b => S.R[b.id]).filter(x => x && !x.idle);
-    if (list.length && list.every(x => x.done != null)){ const r = S.round; setTimeout(() => { if (S.phase === 'play' && S.round === r) endRound(); }, 2200); }
+    const ids = Object.keys(S.players).filter(id => active(S.players[id]));
+    if (ids.length && ids.every(id => S.R[id] && S.R[id].d != null)){ const r = S.round; setTimeout(() => { if (S.phase === 'play' && S.round === r) endRound(); }, 2200); }
   }
-  function deal(x, crew){ const cards = shuffle(x.cards); cards.forEach((c, i) => c.h = crew.length ? crew[i % crew.length] : null); }
   function startRound(r){
-    const def = ROUNDS[r]; S.R = {}; S.keys = {};
-    for (const b of BOATS){
-      let crew = shuffle(crewOf(b.id));
-      let helm = null;
-      if (r === 2 && crew.length >= 2){
-        helm = S.helm[b.id];
-        if (!helm || !crew.includes(helm)) helm = crew[Math.floor(Math.random()*crew.length)];
-        crew = crew.filter(id => id !== helm);
-      }
-      if (!crew.length){ S.R[b.id] = { idle:true, cards:[], prog:0, crash:0, done:null, cs:0, best:0, helm:null }; continue; }
-      const real = def.words.map(t => ({ id: rid(6), t, p:false, h:null }));
-      const fake = def.decoys.map(t => ({ id: rid(6), t, p:false, h:null }));
-      S.keys[b.id] = real.map(c => c.id);
-      const x = { idle:false, cards: shuffle(real.concat(fake)), prog:0, crash:0, done:null, cs:0, best:0, helm };
-      deal(x, crew);
-      S.R[b.id] = x;
-    }
-    if (r === 2) S.helm = Object.fromEntries(BOATS.map(b => [b.id, S.R[b.id].helm]).filter(e => e[1]));
+    S.R = {}; laneKeys = [null,null,null,null,null,null];
     S.round = r; S.phase = 'play'; S.startedAt = Date.now(); S.endsAt = S.startedAt + S.dur*1000;
     if (river) river.resetCrashSeq();
     sfx('go'); dirty();
@@ -988,15 +980,8 @@ function startHost(){
   function endRound(){
     if (S.phase !== 'play') return;
     const out = {};
-    for (const b of BOATS){ const x = S.R[b.id]; out[b.id] = (!x || x.idle) ? { idle:1 } : { best:x.best, k:x.crash, d:x.done }; }
+    for (const r of ranked()) out[r.id] = { best:r.best, k:r.k, d:r.d };
     S.res[S.round] = out; S.phase = 'r_end'; sfx('end'); dirty();
-  }
-  function redeal(boatId){
-    const x = S.R && S.R[boatId]; if (!x || x.idle) return;
-    let crew = crewOf(boatId).filter(id => id !== x.helm);
-    if (!crew.length && x.helm) crew = [x.helm];
-    if (!crew.length) return;
-    deal(x, shuffle(crew)); dirty();
   }
   function tally(){ const t = {}; for (const [pid, iid] of Object.entries(S.votes)){ if (S.players[pid] || pid === HOST_VOTER) t[iid] = (t[iid]||0) + 1; } return t; }
   const HOST_VOTER = '__host';
@@ -1028,10 +1013,10 @@ function startHost(){
     aiBusy = false; dirty();
   }
   function top3(){ const t = tally(); return S.ideas.filter(i => !i.hid).map((i, idx) => ({ ...i, n: t[i.id] || 0, idx })).sort((a,b) => b.n - a.n || a.idx - b.idx).slice(0,3); }
-  function go(phase){ const from = S.phase; S.phase = phase; if (phase === 'r2_helm') S.helm = {}; if (phase === 'r3_vote' && from === 'r3_idea') S.votes = {}; sfx('step'); dirty(); }
+  function go(phase){ const from = S.phase; S.phase = phase; if (phase === 'r3_vote' && from === 'r3_idea') S.votes = {}; sfx('step'); dirty(); }
   function stats(r){
     const R = S.res[r] || {}; let act=0, done=0, k=0, sum=0;
-    for (const b of BOATS){ const x = R[b.id]; if (!x || x.idle) continue; act++; k += x.k; if (x.d != null){ done++; sum += x.d; } }
+    for (const x of Object.values(R)){ if (!x || x.idle) continue; act++; k += x.k; if (x.d != null){ done++; sum += x.d; } }
     return { act, done, k, avg: done ? sum/done : null };
   }
 
@@ -1064,17 +1049,21 @@ function startHost(){
   function syncRiver(){
     veil.style.setProperty('--veil', VEIL[S.phase] ?? .6);
     if (!river) return;
-    const raceish = S.phase === 'play' || S.phase === 'r_end';
-    river.setMode(raceish ? 'race' : 'calm', S.phase === 'play');
+    const raceish = (S.phase === 'play' || S.phase === 'r_end') && !!S.R;
+    river.setMode(raceish ? 'race' : 'calm', S.phase === 'play' || S.phase === 'r_end');
     river.setIdeas(S.phase.startsWith('r3') ? S.ideas.filter(i => !i.hid).length : 0);
-    const st = {};
-    for (const b of BOATS){
-      const x = raceish && S.R ? S.R[b.id] : null;
-      if (x) st[b.id] = { frac: x.done != null ? 1 : x.prog/8, idle: !!x.idle, won: x.done != null, crashes: x.crash, cs: x.cs };
-      else st[b.id] = { frac:0, idle: crewOf(b.id).length === 0 && S.phase !== 'lobby' ? false : false, won:false, crashes:0, cs:0 };
-    }
-    river.sync(st);
+    if (!raceish){ river.sync(BOATS.map((b, i) => ({ key:'calm' + i, frac:0 }))); return; }
+    // the six lanes show the six leading players; a player keeps their lane while they stay in the top six
+    const top = ranked().slice(0, 6), byId = Object.fromEntries(top.map(r => [r.id, r]));
+    laneKeys = laneKeys.map(k => k && byId[k] ? k : null);
+    for (const r of top) if (!laneKeys.includes(r.id)) laneKeys[laneKeys.indexOf(null)] = r.id;
+    const n = ROUNDS[S.round] ? ROUNDS[S.round].words.length : 8;
+    river.sync(laneKeys.map(id => {
+      const r = id && byId[id]; if (!r) return null;
+      return { key:id, name:r.n, frac: r.d != null ? 1 : r.g / n, won: r.d != null, crashes: r.k, cs: r.k };
+    }));
   }
+  let laneKeys = [null,null,null,null,null,null];
 
   /* ---- rendering ---- */
   function queueRender(){
@@ -1214,23 +1203,22 @@ function startHost(){
         h('section',null,
           h('h1',{class:'display title'},'Giữ vững tay lái'),
           h('p',{class:'quote'},'“Đảng có vững, cách mệnh mới thành công, cũng như người cầm lái có vững thuyền mới chạy.”', h('cite',null,'Hồ Chí Minh, “Đường Kách mệnh” (1927)')),
-          h('div',{class:'boat-grid', id:'boatGrid'})));
+          h('div',{id:'boatGrid'})));
     },
     update(){
       const grid = document.getElementById('boatGrid'); if (!grid) return;
-      const sig = pendingKick + '|' + Object.entries(S.players).map(([id,p]) => id + p.n + p.b + (active(p) ? 1 : 0)).join(',');
+      const sig = pendingKick + '|' + Object.entries(S.players).map(([id,p]) => id + p.n + (active(p) ? 1 : 0)).join(',');
       if (grid.dataset.sig === sig) return;
       grid.dataset.sig = sig;
-      grid.replaceChildren(...BOATS.map(b => {
-        const ps = Object.entries(S.players).filter(([,p]) => p.b === b.id);
-        return h('div',{class:'boat-card panel'},
-          h('h3',null, lamp(b.color), b.name, h('span',{class:'n'}, String(ps.filter(([,p]) => active(p)).length))),
-          h('div',{class:'chips'}, ...ps.map(([id,p]) => h('button',{class:'chip' + (active(p) ? '' : ' stale') + (pendingKick === id ? ' confirm' : ''), title:'Bấm hai lần để mời ra khỏi phòng',
-            onclick:() => {
-              if (pendingKick !== id){ pendingKick = id; setTimeout(() => { if (pendingKick === id){ pendingKick = null; queueRender(); } }, 3000); queueRender(); return; }
-              pendingKick = null; S.kicked[id] = 1; delete S.players[id]; dirty();
-            }}, pendingKick === id ? 'Mời ra?' : p.n))));
-      }));
+      const ps = Object.entries(S.players);
+      grid.replaceChildren(h('div',{class:'boat-card crowd panel'},
+        h('h3',null, icon('users'), 'Người chơi · mỗi người một thuyền', h('span',{class:'n'}, String(ps.filter(([,p]) => active(p)).length))),
+        ps.length ? h('div',{class:'chips'}, ...ps.map(([id,p]) => h('button',{class:'chip' + (active(p) ? '' : ' stale') + (pendingKick === id ? ' confirm' : ''), title:'Bấm hai lần để mời ra khỏi phòng',
+          onclick:() => {
+            if (pendingKick !== id){ pendingKick = id; setTimeout(() => { if (pendingKick === id){ pendingKick = null; queueRender(); } }, 3000); queueRender(); return; }
+            pendingKick = null; S.kicked[id] = 1; delete S.players[id]; dirty();
+          }}, pendingKick === id ? 'Mời ra?' : p.n)))
+          : h('p',{class:'muted'}, 'Chưa có ai lên thuyền. Mời các bạn quét mã bên trái.')));
     }
   };
   VIEWS.r1_rules = {
@@ -1238,74 +1226,77 @@ function startHost(){
       return h('div',{class:'rules'},
         h('section',null, h('h1',{class:'display'}, h('span',null,'Vòng 1'), 'Thuyền không người lái'),
           h('ol',null,
-            h('li',null,'Mỗi người giữ vài thẻ chữ trên điện thoại. Thả đúng thứ tự thì thuyền tiến lên.'),
-            h('li',null,'Câu hiện dạng ô trống' + ((S.hint == null ? 1 : S.hint) === 0 ? '' : ' có gợi ý') + '. Không ai được chỉ huy.'),
-            h('li',null,'Thả sai hoặc thả thẻ gây nhiễu: thuyền đâm đá, quay về vạch xuất phát.'),
-            h('li',null, S.dur + ' giây. Thuyền về bến nhanh nhất thắng.'))),
-        h('section',{class:'callout panel'}, icon('hush'), h('p',{class:'display'},'Tuyệt đối không nói chuyện'), h('p',{class:'muted'},'Chỉ được bấm thẻ trên điện thoại của mình.')));
+            h('li',null,'Mỗi người tự chèo một thuyền. Điện thoại của bạn có đủ thẻ chữ của cả câu, lẫn vài thẻ gây nhiễu.'),
+            h('li',null,'Câu hiện dạng ô trống' + ((S.hint == null ? 1 : S.hint) === 0 ? '' : ', cứ 5 giây lộ thêm 1 tiếng') + '. Không ai chỉ đường.'),
+            h('li',null,'Chạm sai thẻ hoặc thẻ gây nhiễu: thuyền đâm đá, quay về vạch xuất phát.'),
+            h('li',null, S.dur + ' giây. Ai về bến nhanh nhất thắng.'))),
+        h('section',{class:'callout panel'}, icon('hush'), h('p',{class:'display'},'Tự chèo, không hỏi bài'), h('p',{class:'muted'},'Không nói chuyện, không nhìn máy bạn bên cạnh.')));
     }
   };
   VIEWS.r2_helm = {
     build(){
+      const def = ROUNDS[2];
       return h('div',{class:'rules'},
         h('section',null, h('h1',{class:'display'}, h('span',null,'Vòng 2'), 'Có người cầm lái'),
           h('ol',null,
-            h('li',null,'Mỗi thuyền chọn 1 người cầm lái: bấm “Tôi cầm lái” trên điện thoại.'),
-            h('li',null,'Người cầm lái thấy cả câu và biết ai giữ thẻ nào. Được nói, nhưng không được chạm thẻ.'),
-            h('li',null,'Thuỷ thủ vẫn im lặng, chỉ bấm thẻ theo hướng dẫn.'),
-            h('li',null,'Thuyền chưa chọn sẽ được bốc thăm ngẫu nhiên khi ra khơi.'))),
-        h('section',{class:'helm-list', id:'helmList'}));
-    },
-    update(){
-      const el = document.getElementById('helmList'); if (!el) return;
-      el.replaceChildren(...BOATS.map(b => {
-        const hid = S.helm[b.id], p = hid && S.players[hid];
-        return h('div',{class:'helm-row panel'}, lamp(b.color), h('b',null,b.name), h('span',{class:'muted'}, crewOf(b.id).length + ' người'),
-          h('span',{class:'who' + (p ? '' : ' none')}, p ? [icon('anchor'), p.n] : 'Chưa có người cầm lái'));
-      }));
+            h('li',null,'Vẫn mỗi người một thuyền, một bộ thẻ riêng.'),
+            h('li',null,'Lần này người cầm lái đã vạch sẵn hải trình: cả câu hiện rõ trên màn chiếu và trên điện thoại của bạn.'),
+            h('li',null,'Bạn vẫn phải tự chạm từng thẻ theo đúng thứ tự, tránh thẻ gây nhiễu.'),
+            h('li',null, S.dur + ' giây. So xem cả lớp về bến nhanh hơn vòng 1 bao nhiêu.'))),
+        h('section',{class:'callout panel'}, icon('anchor'), h('p',{class:'display'},'Nhìn theo người cầm lái'), h('p',{class:'muted'},'Đường đi đã rõ, việc chèo vẫn là của mỗi người.')));
     }
   };
+  const BOARD_N = 12;
   VIEWS.play = {
     build(){
-      const board = h('div',{class:'board'}, ...BOATS.map(b => h('div',{class:'bcell panel', id:'bc-'+b.id},
-        h('div',{class:'nm'}, lamp(b.color), h('span',null,b.name), h('span',{class:'k', id:'k-'+b.id})),
-        h('div',{class:'segs'}, ...Array.from({length:8}, () => h('i'))),
-        h('div',{class:'meta', id:'meta-'+b.id}),
-        h('button',{class:'redeal', id:'rd-'+b.id, hidden:true, onclick:() => redeal(b.id)}, 'Chia lại thẻ'))));
+      const n = ROUNDS[S.round].words.length;
+      const board = h('div',{class:'board'}, ...Array.from({length:BOARD_N}, (_, i) => h('div',{class:'bcell panel', id:'bc-'+i, hidden:true},
+        h('div',{class:'nm'}, h('b',{class:'rk'}, String(i + 1)), h('span',{id:'nm-'+i}), h('span',{class:'k', id:'k-'+i})),
+        h('div',{class:'segs'}, ...Array.from({length:n}, () => h('i'))),
+        h('div',{class:'meta', id:'meta-'+i}))));
       return h('div',{class:'race'},
         h('div',{class:'race-head'}, h('h1',{class:'display'}, h('span',null,'Vòng ' + S.round), ROUNDS[S.round].title),
+          S.round === 2 ? h('div',{class:'helm-banner panel'}, h('span',{class:'lbl'}, icon('anchor'), 'Hải trình người cầm lái vạch sẵn'),
+            h('div',{class:'reveal'}, ...ROUNDS[2].words.map(w => h('span',{class:'tile'}, w)))) : h('div',{class:'spacer'}),
           h('div',{class:'timer', id:'timer', role:'timer'}, String(S.dur))),
-        h('div'), board);
+        h('div'),
+        h('div',{class:'lb'}, h('p',{class:'lb-sum', id:'lbSum'}), board));
     },
     update(){
-      for (const b of BOATS){
-        const x = S.R && S.R[b.id]; const cell = document.getElementById('bc-'+b.id); if (!cell || !x) continue;
-        cell.classList.toggle('idle', !!x.idle);
-        cell.classList.toggle('won', x.done != null);
-        const crewN = x.cards.length ? new Set(x.cards.map(c => c.h)).size : 0;
-        const helmName = x.helm && S.players[x.helm] ? S.players[x.helm].n : null;
-        document.getElementById('meta-'+b.id).textContent = x.idle ? 'Không có người' : x.done != null ? 'Về bến · ' + fmtS(x.done) : (crewN + ' thuỷ thủ' + (helmName ? ' · lái: ' + helmName : ''));
-        document.getElementById('k-'+b.id).replaceChildren(...(x.crash ? [icon('crash'), String(x.crash)] : []));
-        const stale = !x.idle && x.done == null && x.cards.some(c => !c.p && (!c.h || !active(S.players[c.h])));
-        document.getElementById('rd-'+b.id).hidden = !stale;
-        cell.querySelectorAll('.segs i').forEach((s,i) => s.classList.toggle('on', i < (x.done != null ? 8 : x.prog)));
+      const n = ROUNDS[S.round].words.length, rows = ranked();
+      const sig = JSON.stringify(rows.slice(0, BOARD_N).map(r => [r.id, r.n, r.g, r.k, r.d])) + '|' + rows.length + '|' + rows.filter(r => r.d != null).length;
+      const board = document.querySelector('.board'); if (!board || board.dataset.sig === sig) return;
+      board.dataset.sig = sig;
+      const done = rows.filter(r => r.d != null).length, crashes = rows.reduce((a, r) => a + r.k, 0);
+      document.getElementById('lbSum').textContent = rows.length ? done + '/' + rows.length + ' người đã về bến · cả lớp đâm đá ' + crashes + ' lần' : 'Chưa ai chạm thẻ nào.';
+      for (let i = 0; i < BOARD_N; i++){
+        const r = rows[i], cell = document.getElementById('bc-'+i); if (!cell) continue;
+        cell.hidden = !r; if (!r) continue;
+        cell.classList.toggle('won', r.d != null);
+        document.getElementById('nm-'+i).textContent = r.n;
+        document.getElementById('meta-'+i).textContent = r.d != null ? 'Về bến · ' + fmtS(r.d) : (r.g ? 'Đã đi ' + r.g + '/' + n : 'Chưa rời bến');
+        document.getElementById('k-'+i).replaceChildren(...(r.k ? [icon('crash'), String(r.k)] : []));
+        cell.querySelectorAll('.segs i').forEach((s,k) => s.classList.toggle('on', k < (r.d != null ? n : r.g)));
       }
     }
   };
   VIEWS.r_end = {
     build(){
-      const def = ROUNDS[S.round], res = S.res[S.round] || {};
-      const rows = BOATS.map(b => ({ b, x: res[b.id] })).filter(r => r.x && !r.x.idle)
-        .sort((a,c) => (a.x.d ?? 1e12) - (c.x.d ?? 1e12) || c.x.best - a.x.best);
+      const def = ROUNDS[S.round], res = S.res[S.round] || {}, n = def.words.length;
+      const rows = Object.entries(res).filter(([, x]) => x && !x.idle).map(([id, x]) => ({ id, x, n: S.players[id] ? S.players[id].n : 'Ẩn danh' }))
+        .sort((a,c) => (a.x.d ?? 1e12) - (c.x.d ?? 1e12) || c.x.best - a.x.best || a.x.k - c.x.k);
+      const done = rows.filter(r => r.x.d != null).length;
       return h('div',{class:'end'},
         h('section',null, h('h1',{class:'display'}, h('span',null,'Hết vòng ' + S.round), 'Câu cần ghép'),
           h('div',{class:'reveal', style:'margin-top:.8em'}, ...def.words.map(w => h('span',{class:'tile'}, w))),
           h('h3',null,'Thẻ gây nhiễu'), h('div',{class:'reveal'}, ...def.decoys.map(w => h('span',{class:'tile decoy'}, w))),
           h('p',{class:'quote'}, '“' + def.quote + '”', h('cite',null, def.src))),
-        h('section',{class:'results panel'}, ...(rows.length ? rows.map(({b,x}) => h('div',{class:'res-row'},
-          h('b',null, lamp(b.color), b.name),
-          x.d != null ? h('span',{class:'ok'}, 'Về bến · ' + fmtS(x.d)) : h('span',{class:'muted'}, 'Chưa về bến · xa nhất ' + x.best + '/8'),
-          h('span',{class:'k'}, icon('crash'), String(x.k)))) : [h('p',{class:'muted'},'Chưa có thuyền nào ra khơi ở vòng này.')])));
+        h('section',{class:'results panel'},
+          rows.length ? h('p',{class:'res-sum'}, done + '/' + rows.length + ' người về bến') : null,
+          ...(rows.length ? rows.slice(0, 10).map(({x, n:name}, i) => h('div',{class:'res-row'},
+            h('b',null, h('span',{class:'rk'}, String(i + 1)), name),
+            x.d != null ? h('span',{class:'ok'}, 'Về bến · ' + fmtS(x.d)) : h('span',{class:'muted'}, 'Chưa về bến · xa nhất ' + x.best + '/' + n),
+            h('span',{class:'k'}, icon('crash'), String(x.k)))) : [h('p',{class:'muted'},'Chưa có ai ra khơi ở vòng này.')])));
     }
   };
   VIEWS.debrief = {
@@ -1313,7 +1304,7 @@ function startHost(){
       const a = stats(1), b = stats(2);
       const box = (cls, ic, title, s) => h('div',{class:'cmp panel ' + cls}, h('h3',null, icon(ic), title),
         h('div',{class:'stat'},
-          h('div',null, h('div',{class:'num'}, s.done + '/' + s.act), h('div',{class:'lbl'},'thuyền về bến')),
+          h('div',null, h('div',{class:'num'}, s.done + '/' + s.act), h('div',{class:'lbl'},'người về bến')),
           h('div',null, h('div',{class:'num'}, String(s.k)), h('div',{class:'lbl'},'lần đâm đá')),
           h('div',null, h('div',{class:'num'}, s.avg != null ? (s.avg/1000).toFixed(1).replace('.',',') + 's' : '—'), h('div',{class:'lbl'},'thời gian trung bình'))));
       return h('div',{class:'debrief'},
@@ -1321,9 +1312,9 @@ function startHost(){
         h('div',{class:'compare'}, box('r1','crash','Vòng 1 · Không người lái', a), box('r2','anchor','Vòng 2 · Có người cầm lái', b)),
         h('div',{class:'lessons'},
           h('div',{class:'lesson'}, h('b',null,'Sự lãnh đạo là tất yếu'),
-            'Vòng 1 lớp không thiếu người, cũng không thiếu nhiệt tình. Thiếu là tổ chức và định hướng. Lực lượng của nhân dân là vô cùng vô tận, nhưng cần có Đảng lãnh đạo mới chắc chắn thắng lợi.'),
+            'Vòng 1 ai cũng cố gắng, nhưng không có đường lối thì mỗi người tự mò mẫm và đâm đá liên tục. Lực lượng của nhân dân là vô cùng vô tận, nhưng cần có Đảng lãnh đạo, vạch đường lối đúng, mới chắc chắn thắng lợi.'),
           h('div',{class:'lesson'}, h('b',null,'Lãnh đạo không phải làm thay'),
-            'Người cầm lái không được chạm thẻ. Họ hoạch định đường đi, rồi tập hợp và hướng dẫn từng người hành động: đúng vai trò giáo dục, giác ngộ, hướng dẫn quần chúng.')));
+            'Vòng 2 người cầm lái chỉ vạch rõ hải trình, còn mỗi người vẫn tự chèo thuyền của mình. Đảng hoạch định đường lối, giáo dục, giác ngộ và hướng dẫn; quần chúng là người trực tiếp hành động.')));
     }
   };
   const lanternEls = new Map();
@@ -1383,10 +1374,9 @@ function startHost(){
     let rank = 0;
     return rows.map(r => {
       if (r.sol) rank++;
-      const b = boatOf(r.b);
       return h('div',{class:'pz-row panel' + (r.sol ? ' solved' : '')},
         h('div',{class:'pz-rk'}, r.sol ? String(rank) : ''),
-        h('div',{class:'pz-who'}, b ? lamp(b.color) : null, h('b',null,r.n)),
+        h('div',{class:'pz-who'}, h('b',null,r.n)),
         h('div',{class:'pz-pips'}, ...[0,1,2,3,4].map(i => h('i',{class: i < r.opened ? 'on' : ''}))),
         h('div',{class:'pz-st'}, r.sol ? r.sol.pts + ' điểm' : r.opened + '/5 mảnh'));
     });
@@ -1564,7 +1554,7 @@ function startPlayer(){
   if (!ME.pid){ ME.pid = rid(12); }
   lsSet('gvtl-me', ME);
   let ST = null, recvAt = 0, pinHid = null, pinSeen = 0, connected = false, connectAt = 0;
-  let editing = !ME.n || !ME.b, lastSig = '', lastJoinSend = 0, draft = '', lastCs = {}, myVote = null;
+  let editing = !ME.n, lastSig = '', lastJoinSend = 0, draft = '', lastCs = {}, myVote = null;
   const lock = {};
   let down = null;
 
@@ -1578,7 +1568,7 @@ function startPlayer(){
       return r.ok;
     } catch(e){ return false; }
   }
-  function sendJoin(){ if (ME.n && ME.b){ lastJoinSend = Date.now(); sendUp({ t:'join', n:ME.n, b:ME.b }); } }
+  function sendJoin(){ if (ME.n){ lastJoinSend = Date.now(); sendUp({ t:'join', n:ME.n }); } }
   function connect(){
     if (!CODE) return;
     down = sb.channel(chanDown(CODE), { config:{ broadcast:{ self:false } } });
@@ -1597,11 +1587,7 @@ function startPlayer(){
     if (pinHid !== s.hid){ pinHid = s.hid; lastCs = {}; }
     pinSeen = now; ST = s; recvAt = now;
     if (ST.P && !ST.P[ME.pid] && !editing && now - lastJoinSend > 2500) sendJoin();
-    if (ST.ph === 'play' && ST.R && ST.P && ST.P[ME.pid]){
-      const mb = ST.P[ME.pid][1], x = ST.R[mb];
-      const k = ST.r + ':' + mb;
-      if (x){ if (lastCs[k] != null && x.s > lastCs[k]){ try { navigator.vibrate && navigator.vibrate([120,60,160]); } catch(e){} flash(); } lastCs[k] = x.s; }
-    }
+    if (ST.ph === 'play' && ST.rid) myRun(); // load or start this round's own boat
     if (ST.ph !== 'r3_vote' && ST.ph !== 'r3_top' && ST.ph !== 'r3_ai') myVote = null;
     if (ST.ph === 'lobby') draft = '';
     syncRiver();
@@ -1623,27 +1609,32 @@ function startPlayer(){
   });
   function syncRiver(){
     if (!river) return;
-    const me = ST && ST.P && ST.P[ME.pid];
-    const myBoat = me ? me[1] : ME.b;
-    const idx = BOATS.findIndex(b => b.id === myBoat);
-    const raceish = !!(ST && ST.R && (ST.ph === 'play' || ST.ph === 'r_end'));
-    river.setFollow(idx);
-    river.setMode(raceish && idx >= 0 ? 'follow' : 'calm', !!(ST && ST.ph === 'play'));
+    const raceish = !!(ST && ST.R && ST.rid && (ST.ph === 'play' || ST.ph === 'r_end'));
+    const ME_LANE = 2;
+    river.setFollow(raceish ? ME_LANE : -1);
+    river.setMode(raceish ? 'follow' : 'calm', raceish);
     river.setIdeas(ST && ST.ph && ST.ph.indexOf('r3') === 0 ? (ST.I || []).length : 0);
-    const st = {};
-    for (const b of BOATS){
-      const x = raceish ? ST.R[b.id] : null;
-      st[b.id] = x ? { frac: x.d != null ? 1 : x.g/8, idle: !!x.idle, won: x.d != null, crashes: x.k, cs: x.s }
-                   : { frac:0, idle:false, won:false, crashes:0, cs:0 };
-    }
-    river.sync(st);
+    if (!raceish){ river.sync(BOATS.map((b, i) => ({ key:'calm' + i, frac:0 }))); return; }
+    // my own boat in the middle lane, the five leading classmates around it
+    const n = ROUNDS[ST.r] ? ROUNDS[ST.r].words.length : 8;
+    const run = RUN && RUN.rid === ST.rid ? RUN : null;
+    const others = Object.entries(ST.R).filter(([id]) => id !== ME.pid)
+      .sort((a, c) => (a[1][2] ?? 1e12) - (c[1][2] ?? 1e12) || c[1][0] - a[1][0]).slice(0, 5);
+    const lanes = [null,null,null,null,null,null];
+    const mine = run ? { g: run.g, k: run.k, d: run.done ? 1 : null } : (ST.R[ME.pid] ? { g: ST.R[ME.pid][0], k: ST.R[ME.pid][1], d: ST.R[ME.pid][2] } : { g:0, k:0, d:null });
+    lanes[ME_LANE] = { key: ME.pid, name: 'Bạn', frac: mine.d != null ? 1 : mine.g / n, won: mine.d != null, crashes: mine.k, cs: mine.k };
+    [0,1,3,4,5].forEach((lane, i) => {
+      const o = others[i]; if (!o) return;
+      const [id, x] = o;
+      lanes[lane] = { key:id, name: ST.P[id] ? ST.P[id][0] : '', frac: x[2] != null ? 1 : x[0] / n, won: x[2] != null, crashes: x[1], cs: x[1] };
+    });
+    river.sync(lanes);
   }
 
   function topBar(){
-    const b = ME.b && boatOf(ME.b);
     const fresh = ST && Date.now() - recvAt < 8000;
     return h('div',{class:'p-top'},
-      h('div',{class:'me'}, b ? lamp(b.color) : icon('anchor'), h('span',null, ME.n ? ME.n + (b ? ' · ' + b.name : '') : 'Giữ vững tay lái')),
+      h('div',{class:'me'}, icon('anchor'), h('span',null, ME.n || 'Giữ vững tay lái')),
       h('div',{class:'spacer'}),
       h('span',{style:'display:inline-flex;align-items:center;gap:6px'}, h('i',{class:'dot' + (connected && fresh ? ' on' : '')}), CODE ? 'Phòng ' + CODE : ''));
   }
@@ -1659,6 +1650,8 @@ function startPlayer(){
     app.replaceChildren(topBar(), ...[].concat(build()).filter(Boolean));
     const pzMode = !!(ST && ST.ph && ST.ph.indexOf('pz_') === 0);
     if (document.body.classList.contains('pz-mode') !== pzMode){ document.body.classList.toggle('pz-mode', pzMode); if (river) requestAnimationFrame(() => river.fit()); }
+    const runMode = !!(ST && ST.ph === 'play');
+    if (document.body.classList.contains('run-mode') !== runMode){ document.body.classList.toggle('run-mode', runMode); if (river) requestAnimationFrame(() => river.fit()); }
     const inp = document.getElementById('autofocus'); if (inp && document.activeElement !== inp && !('ontouchstart' in window)) inp.focus();
   }
   function card(ic, title, text, extra){ return h('div',{class:'card', style:'text-align:center'}, ic ? icon(ic, 'big-ico') : null, h('h2',null,title), text ? h('p',{class:'muted'}, text) : null, extra || null); }
@@ -1674,37 +1667,28 @@ function startPlayer(){
     if (editing) return { sig:'join', build: joinForm };
     const me = ST.P && ST.P[ME.pid];
     if (!me) return { sig:'boarding', build: () => card('boat', 'Đang lên thuyền', 'Nếu đợi quá lâu, có thể bạn đã được mời ra khỏi phòng.') };
-    const myBoat = me[1];
-    const crewNames = Object.entries(ST.P).filter(([,p]) => p[1] === myBoat).map(([,p]) => p[0]);
+    const total = Object.keys(ST.P).length;
     switch (ST.ph){
-      case 'lobby': return { sig:'lobby|' + crewNames.join(','), build: () => {
-        const b = boatOf(myBoat);
-        return [h('div',{class:'card'}, icon('boat','big-ico'), h('h1',null,'Bạn đã lên ' + b.name),
-          h('p',{class:'muted'},'Chờ người dẫn game bắt đầu. Hãy ngồi cùng các bạn trong nhóm của mình.'),
-          h('p',{class:'sub'}, 'Trên thuyền (' + crewNames.length + ')'), h('p',null, crewNames.join(', '))),
-          h('button',{class:'btn ghost full', onclick:() => { editing = true; render(true); }}, 'Đổi tên hoặc thuyền')];
-      }};
+      case 'lobby': return { sig:'lobby|' + total, build: () => [h('div',{class:'card'}, icon('boat','big-ico'), h('h1',null,'Bạn đã lên thuyền'),
+          h('p',{class:'muted'},'Mỗi người tự chèo một thuyền. Chờ người dẫn game bắt đầu nhé.'),
+          h('p',{class:'sub'}, 'Đang có ' + total + ' người trong phòng')),
+          h('button',{class:'btn ghost full', onclick:() => { editing = true; render(true); }}, 'Đổi tên')] };
       case 'r1_rules': return { sig:'r1r', build: () => [h('div',{class:'card'}, h('h1',null, h('span',null,'Vòng 1'), 'Thuyền không người lái'),
-        h('p',null,'Bạn sẽ nhận vài thẻ chữ. Thả đúng thứ tự để thuyền tiến lên. Thả sai: thuyền đâm đá, về vạch xuất phát.'),
-        h('div',{class:'rule-strip'}, icon('hush'), 'Không nói chuyện · Không ai chỉ huy'))] };
-      case 'r2_helm': {
-        const helm = ST.H && ST.H[myBoat], helmName = helm && ST.P[helm] ? ST.P[helm][0] : null;
-        return { sig:'r2h|' + helm + '|' + helmName, build: () => [h('div',{class:'card'}, h('h1',null, h('span',null,'Vòng 2'), 'Có người cầm lái'),
-          h('p',null,'Người cầm lái thấy cả câu và biết ai giữ thẻ nào. Họ được nói nhưng không được chạm thẻ. Thuỷ thủ vẫn im lặng và bấm theo hướng dẫn.')),
-          helm === ME.pid
-            ? card('anchor', 'Bạn là người cầm lái', 'Khi ra khơi, màn hình của bạn sẽ hiện cả câu và ai đang giữ thẻ nào.',
-                h('button',{class:'btn ghost full', onclick:() => sendUp({ t:'unhelm' })}, 'Nhường lại cho bạn khác'))
-            : helm
-              ? card('anchor', 'Người cầm lái: ' + helmName, 'Hãy lắng nghe và làm theo hướng dẫn của bạn ấy.')
-              : h('button',{class:'btn full', onclick:() => sendUp({ t:'helm' })}, icon('anchor'), 'Tôi cầm lái')] };
-      }
-      case 'play': return playView(myBoat);
+        h('p',null,'Bạn tự chèo thuyền của mình: máy bạn có đủ thẻ chữ của cả câu, lẫn vài thẻ gây nhiễu. Chạm đúng thứ tự để thuyền tiến lên. Chạm sai: đâm đá, về vạch xuất phát.'),
+        h('div',{class:'rule-strip'}, icon('hush'), 'Không ai chỉ đường · Tự làm, không hỏi bài'))] };
+      case 'r2_helm': return { sig:'r2h', build: () => [h('div',{class:'card'}, h('h1',null, h('span',null,'Vòng 2'), 'Có người cầm lái'),
+        h('p',null,'Vẫn mỗi người một thuyền. Lần này người cầm lái đã vạch sẵn hải trình: cả câu sẽ hiện rõ trên màn chiếu và trên máy bạn. Bạn vẫn tự chạm từng thẻ theo đúng thứ tự.'),
+        h('div',{class:'rule-strip go'}, icon('anchor'), 'Chờ người dẫn cho ra khơi'))] };
+      case 'play': return playView();
       case 'r_end': {
-        const res = ST.res && ST.res[ST.r] && ST.res[ST.r][myBoat];
-        return { sig:'end|' + ST.r + '|' + JSON.stringify(res), build: () => [h('div',{class:'card'},
-          !res || res.idle ? h('h1',null, h('span',null,'Hết vòng ' + ST.r), 'Vòng này thuyền bạn không ra khơi')
-            : res.d != null ? [h('h1',{class:'won'}, h('span',null,'Hết vòng ' + ST.r), 'Về bến sau ' + fmtS(res.d)), h('p',null,'Đâm đá ' + res.k + ' lần.')]
-            : [h('h1',{class:'lost'}, h('span',null,'Hết vòng ' + ST.r), 'Chưa về bến'), h('p',null,'Đi xa nhất ' + res.best + '/8 · đâm đá ' + res.k + ' lần.')],
+        const res = ST.res && ST.res[ST.r] && ST.res[ST.r][ME.pid];
+        const n = ROUNDS[ST.r].words.length;
+        let rank = 0;
+        if (res && res.d != null) rank = Object.values(ST.res[ST.r]).filter(x => x && x.d != null && x.d < res.d).length + 1;
+        return { sig:'end|' + ST.r + '|' + JSON.stringify(res) + '|' + rank, build: () => [h('div',{class:'card'},
+          !res || res.idle ? h('h1',null, h('span',null,'Hết vòng ' + ST.r), 'Vòng này bạn chưa ra khơi')
+            : res.d != null ? [h('h1',{class:'won'}, h('span',null,'Hết vòng ' + ST.r), 'Về bến sau ' + fmtS(res.d)), h('p',null,'Hạng ' + rank + ' · đâm đá ' + res.k + ' lần.')]
+            : [h('h1',{class:'lost'}, h('span',null,'Hết vòng ' + ST.r), 'Chưa về bến'), h('p',null,'Đi xa nhất ' + res.best + '/' + n + ' · đâm đá ' + res.k + ' lần.')],
           h('p',{class:'sub'},'Câu đúng là'), h('p',{class:'quote'}, '“' + ROUNDS[ST.r].quote + '”'))] };
       }
       case 'debrief': return { sig:'debrief', build: () => card('eye','Nhìn lên màn chiếu','Cùng so sánh hai vòng chơi.') };
@@ -1769,49 +1753,79 @@ function startPlayer(){
     return { sig:'unknown', build: () => card('waves','Chờ chút…','') };
   }
 
-  function playView(myBoat){
-    const x = ST.R && ST.R[myBoat];
+  // ---- rounds 1 and 2: every player runs their own boat on their own device; the host only records progress ----
+  let RUN = null, lastTap = 0;
+  function myRun(){
+    if (!ST || !ST.rid) return null;
+    if (!RUN || RUN.rid !== ST.rid || RUN.code !== CODE){
+      const saved = lsGet('gvtl-run');
+      if (saved && saved.rid === ST.rid && saved.code === CODE && saved.pid === ME.pid) RUN = saved;
+      else {
+        const def = ROUNDS[ST.r], n = def.words.length;
+        const host = ST.R && ST.R[ME.pid];
+        RUN = { rid: ST.rid, code: CODE, pid: ME.pid, r: ST.r, order: seededOrder(ME.pid + '|' + ST.rid, n + def.decoys.length),
+          g: host ? host[0] : 0, k: host ? host[1] : 0, best: host ? host[0] : 0, done: !!(host && host[2] != null), q: 0 };
+        lsSet('gvtl-run', RUN);
+      }
+    }
+    return RUN;
+  }
+  function reportRun(){ if (RUN) sendUp({ t:'prog', id: RUN.rid, q: RUN.q, g: RUN.g, k: RUN.k, b: RUN.best }); }
+  function tapTile(idx){
+    const run = myRun(); if (!run || run.done || ST.ph !== 'play' || timeLeft() <= 0) return;
+    const now = Date.now(); if (now - lastTap < 120) return; lastTap = now;
+    const n = ROUNDS[run.r].words.length;
+    if (idx < run.g) return;
+    if (idx === run.g){
+      run.g++; run.best = Math.max(run.best, run.g);
+      if (run.g === n) run.done = true;
+      try { navigator.vibrate && navigator.vibrate(run.done ? [40,40,120] : 15); } catch(_){}
+    } else {
+      run.k++; run.g = 0;
+      try { navigator.vibrate && navigator.vibrate([120,60,160]); } catch(_){}
+      flash();
+    }
+    run.q++; lsSet('gvtl-run', run); reportRun(); syncRiver(); render(true);
+  }
+  // resend if the projector has not caught up with this phone (a lost request, or the phone reloaded)
+  setInterval(() => {
+    if (!ST || ST.ph !== 'play' || !RUN || RUN.rid !== ST.rid || !RUN.q) return;
+    const x = ST.R && ST.R[ME.pid];
+    if (!x || x[0] !== RUN.g || x[1] !== RUN.k || (RUN.done && x[2] == null)){ RUN.q++; lsSet('gvtl-run', RUN); reportRun(); }
+  }, 2500);
+
+  function playView(){
+    const run = myRun();
+    const def = ROUNDS[ST.r], n = def.words.length;
     const status = (g) => h('div',{class:'status'},
       h('span',{class:'rnd'}, 'VÒNG ' + ST.r),
-      h('div',{class:'ppips', 'aria-label': 'Thuyền đã đi ' + g + ' trên 8'}, ...Array.from({length:8}, (_, i) => h('i',{class: i < g ? 'on' : ''}))),
+      h('div',{class:'ppips', 'aria-label': 'Thuyền đã đi ' + g + ' trên ' + n}, ...Array.from({length:n}, (_, i) => h('i',{class: i < g ? 'on' : ''}))),
       h('div',{class:'ptimer', id:'ptimer', role:'timer'}, String(Math.ceil(timeLeft()/1000))));
-    if (!x || x.idle) return { sig:'idle', build: () => [status(0), card('waves','Thuyền của bạn không ra khơi vòng này','Có thể bạn vào muộn. Giữ im lặng và theo dõi màn chiếu nhé.')] };
-    if (x.d != null) return { sig:'done|' + x.d, build: () => [status(8), h('div',{class:'card', style:'text-align:center'}, icon('anchor','big-ico'), h('h1',{class:'won'}, 'Về bến sau ' + fmtS(x.d)), h('p',{class:'muted'},'Đợi các thuyền khác nhé.'))] };
-    const name = pid => ST.P[pid] ? ST.P[pid][0] : 'Ai đó';
-    if (x.hm === ME.pid){
-      const byId = Object.fromEntries(x.c.map(c => [c[0], c]));
-      const key = x.key || [];
-      const next = byId[key[x.g]];
-      const holders = {};
-      x.c.forEach(c => { if (!c[3]) (holders[c[2]] = holders[c[2]] || []).push(c); });
-      return { sig:'helm|' + x.g + '|' + x.s + '|' + x.c.map(c => c[2] + c[3]).join(','), build: () => [
-        status(x.g),
-        h('div',{class:'rule-strip go'}, icon('anchor'), 'Bạn là người cầm lái · Được nói, không được chạm thẻ'),
-        h('div',{class:'card'}, h('p',{class:'sub', style:'margin-top:0'},'Thẻ tiếp theo'), next ? h('div',{class:'next-big'}, next[1]) : null,
-          next ? h('p',null, 'đang ở tay ', h('b',null, name(next[2]))) : null,
-          h('p',{class:'sub'},'Cả câu'),
-          h('div',{class:'slots'}, ...key.map((id, i) => h('span',{class: i < x.g ? 'done' : i === x.g ? 'nx' : ''}, byId[id] ? byId[id][1] : '…')))),
-        h('div',{class:'crew'}, ...Object.entries(holders).map(([pid, cs]) => h('div',{class:'crew-row'}, h('b',null, name(pid)),
-          h('div',{class:'ws'}, ...cs.map(c => h('span',{class: next && c[0] === next[0] ? 'nx' : (key.includes(c[0]) ? '' : 'dz')}, c[1]))))))
-      ]};
+    if (!run) return { sig:'wait-run', build: () => [status(0), card('waves','Đang chuẩn bị thuyền…','')] };
+    if (run.done){
+      const host = ST.R && ST.R[ME.pid], d = host && host[2];
+      const rank = d != null ? Object.values(ST.R).filter(x => x[2] != null && x[2] < d).length + 1 : 0;
+      return { sig:'done|' + d + '|' + rank, build: () => [status(n), h('div',{class:'card', style:'text-align:center'}, icon('anchor','big-ico'),
+        h('h1',{class:'won'}, d != null ? 'Về bến sau ' + fmtS(d) : 'Về bến!'),
+        h('p',null, d != null ? 'Bạn về thứ ' + rank + ' · đâm đá ' + run.k + ' lần.' : 'Đang báo kết quả lên màn chiếu…'),
+        h('p',{class:'muted'},'Đừng nhắc bài cho bạn khác nhé. Nhìn lên màn chiếu xem cả lớp.'))] };
     }
-    const mine = x.c.filter(c => c[2] === ME.pid);
-    const helmName = x.hm ? name(x.hm) : null;
-    const drop = (c, el) => { if (c[3] || lock[c[0]] > Date.now()) return; lock[c[0]] = Date.now() + 700; if (el) el.classList.add('sending'); try { navigator.vibrate && navigator.vibrate(15); } catch(_){} sendUp({ t:'drop', c:c[0] }); };
-    const level = ST.r === 2 ? 2 : (ST.hint == null ? 1 : ST.hint);
+    const level = ST.r === 2 ? 3 : (ST.hint == null ? 1 : ST.hint);
     const revealed = revealedCount(level);
-    return { sig:'crew|' + x.g + '|' + x.s + '|' + level + '|' + revealed + '|' + mine.map(c => c[0] + c[3]).join(',') + '|' + helmName, build: () => [
-      status(x.g),
-      ST.r === 1 ? h('div',{class:'rule-strip'}, icon('hush'), 'Không nói chuyện · Không ai chỉ huy')
-                 : h('div',{class:'rule-strip go'}, icon('anchor'), helmName ? 'Nghe người cầm lái: ' + helmName + '. Bạn không được nói.' : 'Thuyền bạn không có người cầm lái'),
-      cloze(ST.r, x.g, level, revealed),
-      mine.length
-        ? h('div',{class:'hand'}, ...mine.map(c => h('button',{class:'wtile' + (c[3] ? ' placed' : '') + (lock[c[0]] > Date.now() ? ' sending' : ''), disabled: !!c[3],
-            onpointerdown:e => { e.preventDefault(); drop(c, e.currentTarget); },
-            onkeydown:e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); drop(c, e.currentTarget); } }},
-            c[1], c[3] ? h('small',null, icon('check'), 'đã thả') : null)))
-        : card('hush','Bạn không giữ thẻ nào','Giữ im lặng và cổ vũ thuyền của mình.'),
-      h('p',{class:'muted', style:'text-align:center;font-size:.85em'}, 'Chạm vào thẻ để thả xuống sông. Thuyền đã đi ' + x.g + '/8, đâm đá ' + x.k + ' lần.')
+    const text = idx => idx < n ? def.words[idx] : def.decoys[idx - n];
+    return { sig:'run|' + run.g + '|' + run.k + '|' + level + '|' + revealed, build: () => [
+      status(run.g),
+      ST.r === 1 ? h('div',{class:'rule-strip'}, icon('hush'), 'Không ai chỉ đường · Tự chèo, không hỏi bài')
+                 : h('div',{class:'rule-strip go'}, icon('anchor'), 'Người cầm lái đã vạch hải trình: làm theo câu bên dưới'),
+      cloze(ST.r, run.g, level, revealed),
+      h('div',{class:'hand'}, ...run.order.map(idx => {
+        const placed = idx < run.g;
+        return h('button',{class:'wtile' + (placed ? ' placed' : ''), disabled: placed,
+          onpointerdown:e => { e.preventDefault(); tapTile(idx); },
+          onkeydown:e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); tapTile(idx); } }},
+          text(idx), placed ? h('small',null, icon('check'), 'đã thả') : null);
+      })),
+      h('p',{class:'muted', style:'text-align:center;font-size:.85em'}, 'Chạm vào thẻ để thả xuống sông. Thuyền đã đi ' + run.g + '/' + n + ', đâm đá ' + run.k + ' lần.')
     ]};
   }
 
@@ -1906,14 +1920,14 @@ function startPlayer(){
     const slots = []; words.forEach((w, i) => w.split(' ').forEach((s, k) => slots.push(i + ':' + k)));
     const order = seededOrder((ST && ST.hid || '') + '|' + r, slots.length);
     const shown = new Set(order.slice(0, revealed).map(n => slots[n]));
-    const nextIn = level === 0 || revealed >= slots.length ? '' : ' · mỗi 5 giây lộ thêm 1 tiếng';
-    const hintText = (level === 0 ? 'Không có gợi ý: tự đoán thứ tự' : level === 1 ? 'Gợi ý: mỗi gạch là một tiếng' : 'Gợi ý: chữ cái đầu và số tiếng') + nextIn;
+    const nextIn = level === 0 || level === 3 || revealed >= slots.length ? '' : ' · mỗi 5 giây lộ thêm 1 tiếng';
+    const hintText = (level === 0 ? 'Không có gợi ý: tự đoán thứ tự' : level === 1 ? 'Gợi ý: mỗi gạch là một tiếng' : level === 2 ? 'Gợi ý: chữ cái đầu và số tiếng' : 'Hải trình đã vạch sẵn') + nextIn;
     return h('div',{class:'cloze-wrap'},
       h('div',{class:'cloze-head'}, h('b',null,'Câu cần ghép'), h('span',null, hintText)),
       h('div',{class:'cloze'}, ...words.map((w, i) => {
         if (i < g) return h('span',{class:'cz done'}, w);
         const syl = w.split(' ');
-        const parts = level === 0 ? ['?'] : syl.map((s, k) => shown.has(i + ':' + k) ? h('em',{class:'rv'}, s) : ((level >= 2 && k === 0) ? s.charAt(0) + '__' : '___'));
+        const parts = level === 0 ? ['?'] : level === 3 ? [w] : syl.map((s, k) => shown.has(i + ':' + k) ? h('em',{class:'rv'}, s) : ((level >= 2 && k === 0) ? s.charAt(0) + '__' : '___'));
         const withSpaces = []; parts.forEach((p, k) => { if (k) withSpaces.push(' '); withSpaces.push(p); });
         return h('span',{class:'cz' + (i === g ? ' nx' : ''), title: i === g ? 'Ô cần thả tiếp theo' : null}, ...withSpaces);
       })));
@@ -1930,23 +1944,18 @@ function startPlayer(){
         h('a',{class:'btn ghost full', href: location.pathname + '?host'}, icon('anchor'), 'Mở màn chiếu (người dẫn)'))];
   }
   function joinForm(){
-    let pick = ME.b || null;
     const name = h('input',{type:'text', id:'autofocus', maxlength:'24', placeholder:'Tên của bạn', autocomplete:'nickname', value: ME.n || ''});
     const err = h('p',{class:'err', hidden:true, role:'alert'});
-    const btns = BOATS.map(b => h('button',{type:'button', 'aria-pressed': String(pick === b.id), onclick:e => {
-      pick = b.id; btns.forEach(x => x.setAttribute('aria-pressed', String(x === e.currentTarget)));
-    }}, boatSvg(b.color), b.name));
     const submit = e => {
       e.preventDefault();
       const n = clean(name.value, 24);
       if (!n){ err.textContent = 'Nhập tên để mọi người nhận ra bạn.'; err.hidden = false; return; }
-      if (!pick){ err.textContent = 'Chọn thuyền, tức là nhóm của bạn.'; err.hidden = false; return; }
-      ME.n = n; ME.b = pick; lsSet('gvtl-me', ME); editing = false; sendJoin(); render(true);
+      ME.n = n; delete ME.b; lsSet('gvtl-me', ME); editing = false; sendJoin(); render(true);
     };
     return [h('div',{class:'card'}, h('h1',null, h('span',null,'HCM202 · Nhóm 2'), 'Lên thuyền'),
+      h('p',{class:'muted'},'Mỗi người tự chèo một thuyền. Tên của bạn sẽ hiện trên bảng xếp hạng.'),
       h('form',{onsubmit:submit},
         h('div',{class:'field'}, h('label',{for:'autofocus'},'Tên hiển thị'), name),
-        h('div',{class:'field'}, h('span',{class:'lbl'},'Bạn thuộc thuyền nào?'), h('div',{class:'boat-pick'}, ...btns)),
         err, h('button',{class:'btn full', type:'submit'},'Lên thuyền', icon('arrow'))))];
   }
 
