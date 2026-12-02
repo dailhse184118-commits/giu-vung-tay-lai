@@ -175,6 +175,26 @@ body.host{overflow:hidden;font-size:clamp(14px,1.2vw,22px)}
 .vrow p{margin:0;overflow-wrap:anywhere}
 .vrow small{color:var(--mist)}
 .vrow .c{font-family:var(--f-display);font-size:1.8em;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+button.vrow{font:inherit;color:inherit;text-align:left;width:100%;cursor:pointer}
+button.vrow:hover{border-color:rgba(242,179,61,.5)}
+.vrow.mine{border:2px solid var(--lantern);background:rgba(242,179,61,.12)}
+.ai-board{overflow:auto;min-height:0;padding-right:1em;display:grid;gap:.8em;align-content:start}
+.ai-summary{margin:0;font-size:1.15em;color:var(--paper);max-width:72ch}
+.ai-list{list-style:none;margin:0;padding:0;display:grid;gap:.55em}
+.ai-row{display:grid;grid-template-columns:3em minmax(0,1fr) 5.5em;gap:1em;align-items:center;padding:.7em 1em;border-radius:14px}
+.ai-row.top1{background:radial-gradient(120% 140% at 0% 0%,rgba(242,179,61,.36),var(--panel) 70%);border-color:rgba(242,179,61,.7)}
+.ai-row.top2,.ai-row.top3{border-color:rgba(242,179,61,.4)}
+.ai-rank{font-family:var(--f-display);font-weight:800;font-size:2.2em;color:var(--lantern);text-align:center;line-height:1}
+.ai-idea{margin:0;font-weight:600;overflow-wrap:anywhere}
+.ai-why{margin:.2em 0 0;color:var(--mist);font-size:.88em}
+.ai-body small{color:var(--mist);font-size:.75em}
+.ai-score{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ai-score b{font-family:var(--f-display);font-size:2em;color:var(--paper)}
+.ai-score span{color:var(--mist);font-size:.85em}
+.ai-wait{padding:2em;text-align:center;display:grid;gap:.5em;justify-items:center;max-width:46em;justify-self:center;margin-top:4vh}
+.ai-wait p{margin:0}
+.ai-wait .ico.big{width:3em;height:3em;color:var(--lantern);animation:pulse 1.4s infinite}
+.ai-wait .display{font-size:2.2em}
 .podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2vw;align-items:end}
 .pod{padding:1.3em;border-radius:20px}
 .pod.p1{background:radial-gradient(120% 120% at 50% 0%,#FFD98A,var(--lantern) 60%,var(--lantern-deep));color:var(--ink);min-height:21em;box-shadow:0 30px 60px -28px rgba(0,0,0,.9)}
@@ -254,6 +274,9 @@ textarea{min-height:110px;resize:vertical}
 .opt{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:rgba(0,0,0,.22);border-radius:14px;padding:13px 15px;margin-bottom:8px;overflow-wrap:anywhere}
 .opt[aria-pressed="true"]{border-color:var(--lantern);background:rgba(242,179,61,.16)}
 .opt small{display:block;color:var(--mist)}
+.ai-mini{padding:10px 0;border-bottom:1px solid var(--line)}
+.ai-mini:last-of-type{border-bottom:0}
+.ai-mini p{margin:4px 0 0;font-size:.9em}
 .won{color:#7FE0B9}
 .lost{color:#F08A74}
 .err{color:#F08A74;font-weight:600}
@@ -342,6 +365,7 @@ const ICONS = {
   arrow:'<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
   back:'<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>',
   plus:'<path d="M12 5v14"/><path d="M5 12h14"/>',
+  spark:'<path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16v5"/><path d="M16.5 18.5h5"/>',
 };
 function icon(name, cls){ const s = document.createElementNS('http://www.w3.org/2000/svg','svg'); s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('aria-hidden','true'); s.setAttribute('class','ico' + (cls ? ' ' + cls : '')); s.innerHTML = ICONS[name] || ''; return s; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } }
@@ -729,7 +753,10 @@ function startHost(){
     }
     if (S.phase === 'r2_helm') o.H = S.helm;
     if (S.phase === 'r_end' || S.phase === 'debrief') o.res = S.res;
-    if (S.phase === 'r3_idea' || S.phase === 'r3_vote' || S.phase === 'r3_top') o.I = S.ideas.filter(i => !i.hid).map(i => [i.id, i.pid, i.x]);
+    if (S.phase === 'r3_idea' || S.phase === 'r3_vote' || S.phase === 'r3_ai' || S.phase === 'r3_top') o.I = S.ideas.filter(i => !i.hid).map(i => [i.id, i.pid, i.x]);
+    if (S.phase === 'r3_ai' && S.ai){
+      o.AI = S.ai.status === 'done' ? { st:'done', top: S.ai.ranking.slice(0, 3).map(r => [r.id, r.score, r.reason]) } : { st: S.ai.status };
+    }
     if (S.phase === 'r3_vote' || S.phase === 'r3_top') o.V = tally();
     if (S.phase === 'r3_top') o.T = top3().map(t => t.id);
     return o;
@@ -834,9 +861,37 @@ function startHost(){
     if (!crew.length) return;
     deal(x, shuffle(crew)); dirty();
   }
-  function tally(){ const t = {}; for (const [pid, iid] of Object.entries(S.votes)){ if (S.players[pid]) t[iid] = (t[iid]||0) + 1; } return t; }
+  function tally(){ const t = {}; for (const [pid, iid] of Object.entries(S.votes)){ if (S.players[pid] || pid === HOST_VOTER) t[iid] = (t[iid]||0) + 1; } return t; }
+  const HOST_VOTER = '__host';
+  function hostVote(ideaId){
+    if (S.phase !== 'r3_vote') return;
+    if (S.votes[HOST_VOTER] === ideaId) delete S.votes[HOST_VOTER]; else S.votes[HOST_VOTER] = ideaId;
+    sfx('step'); dirty();
+  }
+  let aiBusy = false;
+  async function runAI(){
+    if (aiBusy) return;
+    const ideas = S.ideas.filter(i => !i.hid).map(i => ({ id: i.id, text: i.x }));
+    S.phase = 'r3_ai';
+    if (!ideas.length){ S.ai = { status:'error', error:'Chưa có ý tưởng nào để AI chấm.' }; dirty(); return; }
+    aiBusy = true; S.ai = { status:'loading' }; dirty();
+    try {
+      const r = await fetch(SB_URL + '/functions/v1/rank-ideas', { method:'POST',
+        headers:{ Authorization:'Bearer ' + SB_KEY, apikey:SB_KEY, 'Content-Type':'application/json' },
+        body: JSON.stringify({ question: R3_QUESTION, ideas }) });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok || data.error) S.ai = { status:'error', error: clean(data.error || ('Máy chủ AI trả lỗi ' + r.status), 300) };
+      else {
+        const known = new Set(S.ideas.map(i => i.id));
+        const ranking = (data.ranking || []).filter(x => known.has(x.id)).map(x => ({ id:x.id, score: Math.max(0, Math.min(10, +x.score || 0)), reason: clean(x.reason, 160) }));
+        S.ai = { status:'done', summary: clean(data.summary, 300), ranking };
+        sfx('dock');
+      }
+    } catch(e){ S.ai = { status:'error', error:'Không gọi được máy chủ AI. Kiểm tra mạng rồi bấm chạy lại.' }; }
+    aiBusy = false; dirty();
+  }
   function top3(){ const t = tally(); return S.ideas.filter(i => !i.hid).map((i, idx) => ({ ...i, n: t[i.id] || 0, idx })).sort((a,b) => b.n - a.n || a.idx - b.idx).slice(0,3); }
-  function go(phase){ S.phase = phase; if (phase === 'r2_helm') S.helm = {}; if (phase === 'r3_vote') S.votes = {}; sfx('step'); dirty(); }
+  function go(phase){ const from = S.phase; S.phase = phase; if (phase === 'r2_helm') S.helm = {}; if (phase === 'r3_vote' && from === 'r3_idea') S.votes = {}; sfx('step'); dirty(); }
   function stats(r){
     const R = S.res[r] || {}; let act=0, done=0, k=0, sum=0;
     for (const b of BOATS){ const x = R[b.id]; if (!x || x.idle) continue; act++; k += x.k; if (x.d != null){ done++; sum += x.d; } }
@@ -868,7 +923,7 @@ function startHost(){
   function bootRiver(){ if (river || !window.THREE) return; try { river = createRiver(canvas, labels); } catch(e){ river = null; } queueRender(); }
   loadThree(bootRiver);
 
-  const VEIL = { lobby:.72, r1_rules:.7, play:0, r_end:.8, r2_helm:.7, debrief:.82, r3_idea:.78, r3_vote:.84, r3_top:.8 };
+  const VEIL = { lobby:.72, r1_rules:.7, play:0, r_end:.8, r2_helm:.7, debrief:.82, r3_idea:.78, r3_vote:.84, r3_ai:.88, r3_top:.8 };
   function syncRiver(){
     veil.style.setProperty('--veil', VEIL[S.phase] ?? .6);
     if (!river) return;
@@ -894,7 +949,7 @@ function startHost(){
   function siteUrl(){ return location.host + location.pathname.replace('index.html',''); }
   function qrSvg(text){ try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize:8, margin:1, scalable:true }); } catch(e){ return ''; } }
   const activeCount = () => Object.values(S.players).filter(active).length;
-  const PHASE_LABEL = { lobby:'Sảnh chờ', r1_rules:'Vòng 1', play:'Đang chơi', r_end:'Kết thúc vòng', r2_helm:'Vòng 2', debrief:'So sánh', r3_idea:'Vòng 3', r3_vote:'Bình chọn', r3_top:'Kết quả' };
+  const PHASE_LABEL = { lobby:'Sảnh chờ', r1_rules:'Vòng 1', play:'Đang chơi', r_end:'Kết thúc vòng', r2_helm:'Vòng 2', debrief:'So sánh', r3_idea:'Vòng 3', r3_vote:'Bình chọn', r3_ai:'AI phân tích', r3_top:'Kết quả' };
 
   function render(){
     const ok = downReady && upReady;
@@ -956,7 +1011,11 @@ function startHost(){
         kids.push(G('So sánh hai vòng', () => go('debrief'), 'back'), h('span',{class:'hint'}, 'Bấm vào một đèn để ẩn hoặc hiện ý kiến không phù hợp.'), h('div',{class:'spacer'}), P('Mở bình chọn', () => go('r3_vote')));
         break;
       case 'r3_vote':
-        kids.push(G('Nhận thêm ý tưởng', () => go('r3_idea'), 'back'), h('div',{class:'spacer'}), P('Công bố kết quả', () => go('r3_top')));
+        kids.push(G('Nhận thêm ý tưởng', () => go('r3_idea'), 'back'), h('span',{class:'hint'}, 'Bấm vào một ý tưởng để bỏ phiếu của bạn.'), h('div',{class:'spacer'}),
+          G('AI phân tích', runAI, 'spark'), P('Công bố kết quả', () => go('r3_top')));
+        break;
+      case 'r3_ai':
+        kids.push(G('Quay lại bình chọn', () => go('r3_vote'), 'back'), G('Chạy lại AI', runAI, 'spark'), h('div',{class:'spacer'}), P('Công bố theo phiếu bầu', () => go('r3_top')));
         break;
       case 'r3_top':
         kids.push(G(pendingReset ? 'Bấm lần nữa để chơi lại' : 'Chơi lại từ đầu', () => {
@@ -1138,10 +1197,51 @@ function startHost(){
       const box = document.getElementById('votes'); if (!box) return;
       const t = tally(), max = Math.max(1, ...Object.values(t));
       document.getElementById('voteCount').textContent = Object.values(t).reduce((a,c) => a+c, 0);
-      box.replaceChildren(...S.ideas.filter(i => !i.hid).map(i => h('div',{class:'vrow panel'},
+      const sig = JSON.stringify(t) + '|' + S.votes[HOST_VOTER] + '|' + S.ideas.map(i => i.id + i.hid).join(',');
+      if (box.dataset.sig === sig) return;
+      box.dataset.sig = sig;
+      box.replaceChildren(...S.ideas.filter(i => !i.hid).map(i => h('button',{class:'vrow panel' + (S.votes[HOST_VOTER] === i.id ? ' mine' : ''), 'aria-pressed': String(S.votes[HOST_VOTER] === i.id), onclick:() => hostVote(i.id)},
         h('div',{class:'bar', style:'width:' + ((t[i.id]||0)/max*100) + '%'}),
-        h('div',null, h('p',null,i.x), h('small',null, S.players[i.pid] ? S.players[i.pid].n : 'Ẩn danh')),
+        h('div',null, h('p',null,i.x), h('small',null, (S.players[i.pid] ? S.players[i.pid].n : 'Ẩn danh') + (S.votes[HOST_VOTER] === i.id ? ' · phiếu của người dẫn' : ''))),
         h('div',{class:'c'}, String(t[i.id] || 0)))));
+    }
+  };
+  VIEWS.r3_ai = {
+    build(){
+      return h('div',{class:'r3'},
+        h('div',{class:'r3-head'}, h('h1',{class:'display'}, h('span',null,'AI phân tích'), 'Bảng xếp hạng giải pháp'),
+          h('div',{class:'count', id:'aiCount'})),
+        h('div',{class:'ai-board', id:'aiBoard'}));
+    },
+    update(){
+      const box = document.getElementById('aiBoard'); if (!box) return;
+      const ai = S.ai || { status:'loading' };
+      const sig = JSON.stringify(ai) + '|' + S.ideas.length;
+      if (box.dataset.sig === sig) return;
+      box.dataset.sig = sig;
+      const cnt = document.getElementById('aiCount');
+      if (ai.status === 'loading'){
+        cnt.replaceChildren();
+        box.replaceChildren(h('div',{class:'ai-wait panel'}, icon('spark','big'), h('p',{class:'display'},'AI đang đọc ' + S.ideas.filter(i => !i.hid).length + ' giải pháp…'), h('p',{class:'muted'},'Thường mất khoảng 5 đến 15 giây.')));
+        return;
+      }
+      if (ai.status === 'error'){
+        cnt.replaceChildren();
+        box.replaceChildren(h('div',{class:'ai-wait panel'}, h('p',{class:'display', style:'color:#F08A74'},'Chưa chấm được'), h('p',null, ai.error), h('p',{class:'muted'},'Bấm "Chạy lại AI", hoặc "Công bố theo phiếu bầu" để dùng kết quả bình chọn.')));
+        return;
+      }
+      const byId = Object.fromEntries(S.ideas.map(i => [i.id, i]));
+      const rows = ai.ranking.filter(r => byId[r.id]);
+      cnt.replaceChildren(h('b',null, String(rows.length)), 'giải pháp đã chấm');
+      box.replaceChildren(
+        ai.summary ? h('p',{class:'ai-summary'}, ai.summary) : null,
+        h('ol',{class:'ai-list'}, ...rows.map((r, n) => {
+          const idea = byId[r.id];
+          return h('li',{class:'ai-row panel' + (n < 3 ? ' top top' + (n+1) : '')},
+            h('div',{class:'ai-rank'}, String(n + 1)),
+            h('div',{class:'ai-body'}, h('p',{class:'ai-idea'}, idea.x), h('p',{class:'ai-why'}, r.reason), h('small',null, S.players[idea.pid] ? S.players[idea.pid].n : 'Ẩn danh')),
+            h('div',{class:'ai-score'}, h('b',null, r.score.toFixed(1).replace('.', ',')), h('span',null,'/10')));
+        })));
     }
   };
   VIEWS.r3_top = {
@@ -1335,6 +1435,17 @@ function startPlayer(){
           h('h2',null, h('span',null,'Bình chọn'), 'Chọn 1 giải pháp bạn thấy hay nhất'), h('p',{class:'muted'},'Có thể đổi phiếu trước khi công bố.')),
           ...(ideas.length ? ideas.map(i => h('button',{class:'opt', 'aria-pressed': String(myVote === i[0]), onclick:() => { myVote = i[0]; sendUp({ t:'vote', i:i[0] }); render(true); }},
             i[2], h('small',null, ST.P[i[1]] ? ST.P[i[1]][0] : 'Ẩn danh'))) : [h('p',{class:'muted'},'Chưa có ý tưởng nào khác để bình chọn.')])] };
+      }
+      case 'r3_ai': {
+        const ai = ST.AI || { st:'loading' };
+        const byId = Object.fromEntries((ST.I || []).map(i => [i[0], i]));
+        const who = pid => ST.P[pid] ? ST.P[pid][0] : 'Ẩn danh';
+        if (ai.st !== 'done') return { sig:'r3ai|' + ai.st, build: () => card('spark', ai.st === 'error' ? 'Nhìn lên màn chiếu' : 'AI đang chấm các giải pháp…', ai.st === 'error' ? 'Người dẫn đang xử lý.' : 'Đợi vài giây nhé.') };
+        const top = (ai.top || []).filter(t => byId[t[0]]);
+        return { sig:'r3ai|done|' + JSON.stringify(top), build: () => [h('div',{class:'card'}, icon('spark','big-ico'), h('h1',null, h('span',null,'AI phân tích'), 'Top 3 giải pháp'),
+          ...top.map((t, n) => h('div',{class:'ai-mini'}, h('b',null, (n + 1) + '. ' + byId[t[0]][2]),
+            h('p',{class:'muted'}, t[2] + ' · ' + Number(t[1]).toFixed(1).replace('.', ',') + '/10 · ' + who(byId[t[0]][1])))),
+          top.some(t => byId[t[0]][1] === ME.pid) ? h('p',{class:'won', style:'margin-top:10px'},'Ý tưởng của bạn lọt top 3 của AI!') : null)] };
       }
       case 'r3_top': {
         const top = (ST.T || []).map(id => (ST.I || []).find(i => i[0] === id)).filter(Boolean);
