@@ -375,6 +375,7 @@ textarea{min-height:110px;resize:vertical}
 .fin-nm small{display:block;font-weight:400;color:var(--mist);font-size:.78em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fin-rules{margin-top:.8em;padding-top:.6em;border-top:1px solid var(--line);font-size:.72em;color:var(--mist)}
 .fin-rules p{margin:.25em 0}
+.ai-pts{color:var(--lantern)}
 .pscore{font-weight:800;color:var(--lantern);font-variant-numeric:tabular-nums;white-space:nowrap}
 .fin-me{font-family:var(--f-display);font-size:3em;font-weight:800;color:var(--lantern);margin:.1em 0;line-height:1}
 /* laptop / desktop players: river on the left, the game board on the right */
@@ -458,16 +459,18 @@ function isHcmGuess(s){
   return k === 'hcm' || ['hochiminh','bacho','nguyenaiquoc','nguyentatthanh','nguyensinhcung','chutichho'].some(x => k.includes(x));
 }
 function pzPoints(opened, msLeft){ return (6 - Math.max(1, opened)) * 100 + Math.max(0, Math.round(msLeft / 1000)); }
-// rounds 1 and 2: reaching the dock = 500 + 5 per second to spare - 20 per crash (at least 300); otherwise 30 per tile of the furthest run
-function runPoints(d, k, best, totalMs){
-  if (d != null) return Math.max(300, 500 + Math.round(Math.max(0, totalMs - d) / 1000) * 5 - k * 20);
+// rounds 1 and 2: the earlier you reach the dock, the more points (1st 1000, then 20 less per place, at least 300); otherwise 30 per tile of the furthest run
+function runPoints(place, best){
+  if (place) return Math.max(300, 1000 - (place - 1) * 20);
   return (best || 0) * 30;
 }
-const IDEA_PTS = 100, VOTE_PTS = 50, AI_BONUS = [150, 100, 50], GIFT_TOP = 5;
+// ideas round: 100 for sending an idea, plus 30 per point of the AI's 0-10 score, plus a bonus for the AI's top 3
+const IDEA_PTS = 100, AI_PER_POINT = 30, AI_BONUS = [150, 100, 50], GIFT_TOP = 5;
+function ideaPoints(rankIdx, score){ return IDEA_PTS + Math.round((score || 0) * AI_PER_POINT) + (AI_BONUS[rankIdx] || 0); }
 const SCORE_RULES = [
-  ['Vòng 1 và 2', 'Về bến: 500 điểm, cộng 5 điểm mỗi giây còn dư, trừ 20 điểm mỗi lần đâm đá (ít nhất 300). Chưa về bến: 30 điểm mỗi thẻ đúng.'],
+  ['Vòng 1 và 2', 'Ai về bến trước điểm cao hơn: người thứ nhất 1000, mỗi hạng sau bớt 20 (thấp nhất 300). Chưa về bến: 30 điểm mỗi thẻ đúng.'],
   ['Ai đây?', 'Đoán đúng: càng ít mảnh, càng nhanh thì càng nhiều điểm (tối đa khoảng 620).'],
-  ['Hoa tiêu số', 'Gửi ý tưởng: 100 điểm, mỗi phiếu bầu nhận được thêm 50 điểm, top 3 AI chấm thêm 150, 100, 50.'],
+  ['Hoa tiêu số', 'Gửi ý tưởng: 100 điểm. AI chấm thang 10, mỗi điểm AI được thêm 30. Top 3 của AI thưởng thêm 150, 100, 50.'],
 ];
 const STALE_MS = 25000;
 
@@ -911,7 +914,10 @@ function startHost(){
     if (S.phase === 'final') o.FIN = sc.map(x => [x.id, x.rank, x.total, x.r1, x.r2, x.pz, x.idea]);
     if (S.phase === 'r3_idea' || S.phase === 'r3_vote' || S.phase === 'r3_ai' || S.phase === 'r3_top') o.I = S.ideas.filter(i => !i.hid).map(i => [i.id, i.pid, i.x]);
     if (S.phase === 'r3_ai' && S.ai){
-      o.AI = S.ai.status === 'done' ? { st:'done', top: S.ai.ranking.slice(0, 3).map(r => [r.id, r.score, r.reason]) } : { st: S.ai.status };
+      if (S.ai.status === 'done'){
+        const rows = aiRows().rows;
+        o.AI = { st:'done', top: rows.slice(0, 3).map(r => [r.id, r.score, r.reason, r.pts]), p: Object.fromEntries(rows.map(r => [r.idea.pid, [r.n + 1, r.pts]])) };
+      } else o.AI = { st: S.ai.status };
     }
     if (S.phase === 'r3_vote' || S.phase === 'r3_top') o.V = tally();
     if (S.phase === 'r3_top') o.T = top3().map(t => t.id);
@@ -1011,9 +1017,18 @@ function startHost(){
   }
   function endRound(){
     if (S.phase !== 'play') return;
-    const out = {}, total = S.endsAt - S.startedAt;
-    for (const r of ranked()) out[r.id] = { best:r.best, k:r.k, d:r.d, pts: runPoints(r.d, r.k, r.best, total) };
+    const out = {}; let place = 0;
+    for (const r of ranked()){ const pl = r.d != null ? ++place : 0; out[r.id] = { best:r.best, k:r.k, d:r.d, pl, pts: runPoints(pl, r.best) }; }
     S.res[S.round] = out; S.phase = 'r_end'; sfx('end'); dirty();
+  }
+  // the AI's ranking of the visible ideas, with the points each one earns
+  function aiRows(){
+    const byIdea = {}, rows = [];
+    if (S.ai && S.ai.status === 'done'){
+      const ideas = Object.fromEntries(S.ideas.map(i => [i.id, i]));
+      S.ai.ranking.filter(r => ideas[r.id] && !ideas[r.id].hid).forEach((r, n) => { const x = { ...r, n, idea: ideas[r.id], pts: ideaPoints(n, r.score) }; byIdea[r.id] = x; rows.push(x); });
+    }
+    return { rows, byIdea };
   }
   // ---- overall score: rounds 1 and 2, "Ai đây?", and the ideas round ----
   function scores(){
@@ -1021,12 +1036,8 @@ function startHost(){
     const add = (id, key, v) => { if (!v || S.kicked[id]) return; const t = T[id] || (T[id] = { id, r1:0, r2:0, pz:0, idea:0, total:0 }); t[key] += v; t.total += v; };
     for (const r of [1, 2]) for (const [id, x] of Object.entries(S.res[r] || {})) if (x && !x.idle) add(id, 'r' + r, x.pts || 0);
     if (S.pz && S.pz.solved) for (const [id, s] of Object.entries(S.pz.solved)) add(id, 'pz', s.pts || 0);
-    const t = tally();
-    for (const i of S.ideas) if (!i.hid) add(i.pid, 'idea', IDEA_PTS + VOTE_PTS * (t[i.id] || 0));
-    if (S.ai && S.ai.status === 'done'){
-      const byId = Object.fromEntries(S.ideas.map(i => [i.id, i]));
-      S.ai.ranking.filter(r => byId[r.id] && !byId[r.id].hid).slice(0, 3).forEach((r, n) => add(byId[r.id].pid, 'idea', AI_BONUS[n]));
-    }
+    const ai = aiRows();
+    for (const i of S.ideas) if (!i.hid){ const a = ai.byIdea[i.id]; add(i.pid, 'idea', a ? a.pts : IDEA_PTS); }
     const list = Object.values(T).map(x => ({ ...x, n: S.players[x.id] ? S.players[x.id].n : 'Ẩn danh' }))
       .sort((a, c) => c.total - a.total || a.n.localeCompare(c.n));
     list.forEach((x, i) => { x.rank = i && list[i - 1].total === x.total ? list[i - 1].rank : i + 1; });
@@ -1203,20 +1214,20 @@ function startHost(){
         kids.push(h('div',{class:'spacer'}), P('Vòng 3: Ai đây?', () => go('pz_rules')));
         break;
       case 'r3_idea':
-        kids.push(G('Kết quả Ai đây?', () => go('pz_end'), 'back'), h('span',{class:'hint'}, 'Bấm vào một đèn để ẩn hoặc hiện ý kiến không phù hợp.'), h('div',{class:'spacer'}), P('Mở bình chọn', () => go('r3_vote')));
+        kids.push(G('Kết quả Ai đây?', () => go('pz_end'), 'back'), h('span',{class:'hint'}, 'Bấm vào một đèn để ẩn hoặc hiện ý kiến không phù hợp.'), h('div',{class:'spacer'}), P('AI phân tích', runAI));
         break;
       case 'r3_vote':
         kids.push(G('Nhận thêm ý tưởng', () => go('r3_idea'), 'back'), h('span',{class:'hint'}, 'Bấm vào một ý tưởng để bỏ phiếu của bạn.'), h('div',{class:'spacer'}),
           G('AI phân tích', runAI, 'spark'), P('Công bố kết quả', () => go('r3_top')));
         break;
       case 'r3_ai':
-        kids.push(G('Quay lại bình chọn', () => go('r3_vote'), 'back'), G('Chạy lại AI', runAI, 'spark'), h('div',{class:'spacer'}), P('Công bố theo phiếu bầu', () => go('r3_top')));
+        kids.push(G('Nhận thêm ý tưởng', () => go('r3_idea'), 'back'), G('Chạy lại AI', runAI, 'spark'), h('div',{class:'spacer'}), P('Kết quả chung', () => go('final')));
         break;
       case 'r3_top':
         kids.push(G('Quay lại bình chọn', () => go('r3_vote'), 'back'), h('div',{class:'spacer'}), P('Bảng xếp hạng chung', () => go('final')));
         break;
       case 'final':
-        kids.push(G('Ba giải pháp hay nhất', () => go('r3_top'), 'back'), h('span',{class:'hint'}, 'Cảm ơn thầy và các bạn đã lên thuyền cùng Nhóm 2.'), h('div',{class:'spacer'}));
+        kids.push(G('AI phân tích', () => go('r3_ai'), 'back'), h('span',{class:'hint'}, 'Cảm ơn thầy và các bạn đã lên thuyền cùng Nhóm 2.'), h('div',{class:'spacer'}));
         break;
     }
     if (S.phase === 'lobby'){
@@ -1281,7 +1292,7 @@ function startHost(){
             h('li',null,'Mỗi người tự chèo một thuyền. Điện thoại của bạn có đủ thẻ chữ của cả câu, lẫn vài thẻ gây nhiễu.'),
             h('li',null,'Câu hiện dạng ô trống' + ((S.hint == null ? 1 : S.hint) === 0 ? '' : ', cứ 5 giây lộ thêm 1 tiếng') + '. Không ai chỉ đường.'),
             h('li',null,'Chạm sai thẻ hoặc thẻ gây nhiễu: thuyền đâm đá, quay về vạch xuất phát.'),
-            h('li',null, S.dur + ' giây. Về bến được 500 điểm, cộng 5 điểm mỗi giây còn dư, trừ 20 điểm mỗi lần đâm đá.'))),
+            h('li',null, S.dur + ' giây. Ai về bến trước điểm cao hơn: người thứ nhất 1000 điểm, mỗi hạng sau bớt 20 điểm.'))),
         h('section',{class:'callout panel'}, icon('hush'), h('p',{class:'display'},'Tự chèo, không hỏi bài'), h('p',{class:'muted'},'Không nói chuyện, không nhìn máy bạn bên cạnh.')));
     }
   };
@@ -1564,19 +1575,18 @@ function startHost(){
       }
       if (ai.status === 'error'){
         cnt.replaceChildren();
-        box.replaceChildren(h('div',{class:'ai-wait panel'}, h('p',{class:'display', style:'color:#F08A74'},'Chưa chấm được'), h('p',null, ai.error), h('p',{class:'muted'},'Bấm "Chạy lại AI", hoặc "Công bố theo phiếu bầu" để dùng kết quả bình chọn.')));
+        box.replaceChildren(h('div',{class:'ai-wait panel'}, h('p',{class:'display', style:'color:#F08A74'},'Chưa chấm được'), h('p',null, ai.error), h('p',{class:'muted'},'Bấm "Chạy lại AI". Nếu AI vẫn lỗi, bấm "Kết quả chung": mỗi ý tưởng vẫn được ' + IDEA_PTS + ' điểm.')));
         return;
       }
-      const byId = Object.fromEntries(S.ideas.map(i => [i.id, i]));
-      const rows = ai.ranking.filter(r => byId[r.id]);
+      const rows = aiRows().rows;
       cnt.replaceChildren(h('b',null, String(rows.length)), 'giải pháp đã chấm');
       box.replaceChildren(
         ai.summary ? h('p',{class:'ai-summary'}, ai.summary) : null,
         h('ol',{class:'ai-list'}, ...rows.map((r, n) => {
-          const idea = byId[r.id];
+          const idea = r.idea;
           return h('li',{class:'ai-row panel' + (n < 3 ? ' top top' + (n+1) : '')},
             h('div',{class:'ai-rank'}, String(n + 1)),
-            h('div',{class:'ai-body'}, h('p',{class:'ai-idea'}, idea.x), h('p',{class:'ai-why'}, r.reason), h('small',null, S.players[idea.pid] ? S.players[idea.pid].n : 'Ẩn danh')),
+            h('div',{class:'ai-body'}, h('p',{class:'ai-idea'}, idea.x), h('p',{class:'ai-why'}, r.reason), h('small',null, (S.players[idea.pid] ? S.players[idea.pid].n : 'Ẩn danh') + ' · ', h('b',{class:'ai-pts'}, '+' + r.pts + ' điểm'))),
             h('div',{class:'ai-score'}, h('b',null, r.score.toFixed(1).replace('.', ',')), h('span',null,'/10')));
         })));
     }
@@ -1773,7 +1783,7 @@ function startPlayer(){
           const status = h('p',{class:'err', hidden:true});
           return [h('div',{class:'card'}, h('h2',null, h('span',null,'Vòng 4 · Hoa tiêu số'), R3_QUESTION),
             h('div',{class:'field', style:'margin-top:12px'}, h('label',{for:'idea'},'Giải pháp của bạn, tối đa 140 ký tự'), ta),
-            h('p',{class:'muted', style:'font-size:.85em;margin:0 0 10px'}, 'Gửi ý tưởng được ' + IDEA_PTS + ' điểm, mỗi phiếu bầu nhận được thêm ' + VOTE_PTS + ' điểm.'),
+            h('p',{class:'muted', style:'font-size:.85em;margin:0 0 10px'}, 'Gửi ý tưởng được ' + IDEA_PTS + ' điểm. AI sẽ chấm thang 10, mỗi điểm AI được thêm ' + AI_PER_POINT + ' điểm, top 3 có thưởng.'),
             h('button',{class:'btn full', onclick:async e => {
               const btn = e.currentTarget, v = clean(ta.value, 140);
               if (!v){ status.textContent = 'Viết vài chữ cho ý tưởng của bạn trước đã.'; status.hidden = false; return; }
@@ -1811,10 +1821,11 @@ function startPlayer(){
         const who = pid => ST.P[pid] ? ST.P[pid][0] : 'Ẩn danh';
         if (ai.st !== 'done') return { sig:'r3ai|' + ai.st, build: () => card('spark', ai.st === 'error' ? 'Nhìn lên màn chiếu' : 'AI đang chấm các giải pháp…', ai.st === 'error' ? 'Người dẫn đang xử lý.' : 'Đợi vài giây nhé.') };
         const top = (ai.top || []).filter(t => byId[t[0]]);
-        return { sig:'r3ai|done|' + JSON.stringify(top), build: () => [h('div',{class:'card'}, icon('spark','big-ico'), h('h1',null, h('span',null,'AI phân tích'), 'Top 3 giải pháp'),
+        const mineAi = ai.p && ai.p[ME.pid];
+        return { sig:'r3ai|done|' + JSON.stringify(top) + '|' + JSON.stringify(mineAi), build: () => [h('div',{class:'card'}, icon('spark','big-ico'), h('h1',null, h('span',null,'AI phân tích'), 'Top 3 giải pháp'),
           ...top.map((t, n) => h('div',{class:'ai-mini'}, h('b',null, (n + 1) + '. ' + byId[t[0]][2]),
-            h('p',{class:'muted'}, t[2] + ' · ' + Number(t[1]).toFixed(1).replace('.', ',') + '/10 · ' + who(byId[t[0]][1])))),
-          top.some(t => byId[t[0]][1] === ME.pid) ? h('p',{class:'won', style:'margin-top:10px'},'Ý tưởng của bạn lọt top 3 của AI!') : null)] };
+            h('p',{class:'muted'}, t[2] + ' · ' + Number(t[1]).toFixed(1).replace('.', ',') + '/10 · ' + who(byId[t[0]][1]) + ' · +' + t[3] + ' điểm'))),
+          mineAi ? h('p',{class:'won', style:'margin-top:10px'}, 'Ý tưởng của bạn: hạng ' + mineAi[0] + ' · +' + mineAi[1] + ' điểm') : null)] };
       }
       case 'final': {
         const fin = ST.FIN || [], mine = fin.find(f => f[0] === ME.pid), top = fin.filter(f => f[1] <= GIFT_TOP);
