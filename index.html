@@ -35,6 +35,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .btn.ghost{background:rgba(6,22,28,.6);color:#EEF5F6;border:1.5px solid var(--line);box-shadow:none;font-weight:600}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 a.btn{text-decoration:none}
+.btn.ghost.danger-soft{border-color:var(--rock);color:#F08A74}
 .quote{font-weight:600;color:var(--paper);text-wrap:balance}
 .quote cite{display:block;font-style:normal;font-weight:400;font-size:.78em;color:var(--mist);margin-top:.35em}
 .muted{color:var(--mist)}
@@ -366,6 +367,7 @@ const ICONS = {
   back:'<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>',
   plus:'<path d="M12 5v14"/><path d="M5 12h14"/>',
   spark:'<path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16v5"/><path d="M16.5 18.5h5"/>',
+  home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
 };
 function icon(name, cls){ const s = document.createElementNS('http://www.w3.org/2000/svg','svg'); s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('aria-hidden','true'); s.setAttribute('class','ico' + (cls ? ' ' + cls : '')); s.innerHTML = ICONS[name] || ''; return s; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } }
@@ -969,9 +971,18 @@ function startHost(){
     syncRiver();
   }
 
-  let bottomSig = '';
+  let bottomSig = '', pendingRestart = false;
+  function restartKeepPlayers(){
+    const old = S;
+    S = fresh(old.code, old.players);
+    // keep the same host id and keep counting versions up, so players' screens accept the reset immediately
+    S.hid = old.hid; S.v = old.v; S.kicked = old.kicked || {}; S.dur = old.dur; S.hint = old.hint;
+    for (const p of Object.values(S.players)) p.seen = Math.min(p.seen, Date.now());
+    if (river) river.resetCrashSeq();
+    save(); stageKey = ''; bottomSig = ''; sfx('end'); dirty();
+  }
   function renderBottom(){
-    const sig = [S.phase, S.round, S.dur, S.hint, pendingReset, SOUND].join('|');
+    const sig = [S.phase, S.round, S.dur, S.hint, pendingReset, pendingRestart, SOUND].join('|');
     if (sig === bottomSig) return;
     bottomSig = sig;
     const kids = [];
@@ -1018,11 +1029,20 @@ function startHost(){
         kids.push(G('Quay lại bình chọn', () => go('r3_vote'), 'back'), G('Chạy lại AI', runAI, 'spark'), h('div',{class:'spacer'}), P('Công bố theo phiếu bầu', () => go('r3_top')));
         break;
       case 'r3_top':
-        kids.push(G(pendingReset ? 'Bấm lần nữa để chơi lại' : 'Chơi lại từ đầu', () => {
-          if (!pendingReset){ pendingReset = true; setTimeout(() => { pendingReset = false; queueRender(); }, 3000); queueRender(); return; }
-          pendingReset = false; const keepCode = S.code, keepPlayers = S.players; S = fresh(keepCode, keepPlayers); save(); stageKey=''; dirty();
-        }, 'back'), h('div',{class:'spacer'}), h('span',{class:'hint'}, 'Cảm ơn thầy và các bạn đã lên thuyền cùng Nhóm 2.'));
+        kids.push(h('span',{class:'hint'}, 'Cảm ơn thầy và các bạn đã lên thuyền cùng Nhóm 2.'), h('div',{class:'spacer'}));
         break;
+    }
+    if (S.phase === 'lobby'){
+      kids.splice(kids.length - 2, 0, h('a',{class:'btn ghost', href: location.pathname}, icon('home'), 'Trang chủ'));
+    } else {
+      // back to the lobby: same room code and players, so everyone can play again without re-entering
+      const restart = h('button',{class:'btn ghost' + (pendingRestart ? ' danger-soft' : ''), onclick:() => {
+        unlockAudio();
+        if (!pendingRestart){ pendingRestart = true; setTimeout(() => { pendingRestart = false; bottomSig = ''; queueRender(); }, 3000); bottomSig = ''; queueRender(); return; }
+        pendingRestart = false; restartKeepPlayers();
+      }}, icon('home'), pendingRestart ? 'Bấm lần nữa để về sảnh' : 'Về sảnh');
+      const spacerAt = kids.findIndex(k => k.classList && k.classList.contains('spacer'));
+      kids.splice(spacerAt >= 0 ? spacerAt + 1 : kids.length, 0, restart);
     }
     kids.push(h('button',{class:'btn ghost icon-btn', 'aria-label': SOUND ? 'Tắt âm thanh' : 'Bật âm thanh', onclick:() => { SOUND = !SOUND; bottomSig=''; queueRender(); }}, icon(SOUND ? 'vol' : 'mute')));
     kids.push(h('button',{class:'btn ghost icon-btn', 'aria-label':'Toàn màn hình', onclick:() => { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); }}, icon('full')));
@@ -1307,7 +1327,8 @@ function startPlayer(){
       const k = ST.r + ':' + mb;
       if (x){ if (lastCs[k] != null && x.s > lastCs[k]){ try { navigator.vibrate && navigator.vibrate([120,60,160]); } catch(e){} flash(); } lastCs[k] = x.s; }
     }
-    if (ST.ph !== 'r3_vote' && ST.ph !== 'r3_top') myVote = null;
+    if (ST.ph !== 'r3_vote' && ST.ph !== 'r3_top' && ST.ph !== 'r3_ai') myVote = null;
+    if (ST.ph === 'lobby') draft = '';
     syncRiver();
     render(true);
   }
