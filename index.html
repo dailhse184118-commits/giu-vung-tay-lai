@@ -204,7 +204,7 @@ button.vrow:hover{border-color:rgba(242,179,61,.5)}
 /* round 4: picture behind five tiles (three on top, two below) */
 .pz{min-height:0;display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);gap:3vw;align-items:center}
 .pz-side{display:grid;justify-items:center;gap:.6em}
-.pz-frame{position:relative;aspect-ratio:1820/2560;height:min(60vh,560px);max-width:100%;border-radius:18px;overflow:hidden;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:1fr 1fr;background:var(--water-deep);box-shadow:0 30px 60px -28px rgba(0,0,0,.95);border:2px solid rgba(242,179,61,.35)}
+.pz-frame{position:relative;aspect-ratio:960/1301;height:min(60vh,560px);max-width:100%;border-radius:18px;overflow:hidden;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:1fr 1fr;background:var(--water-deep);box-shadow:0 30px 60px -28px rgba(0,0,0,.95);border:2px solid rgba(242,179,61,.35)}
 .pz-frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .pz-tile{position:relative;z-index:1;border:1px solid rgba(242,179,61,.35);margin:0;padding:0;border-radius:0;display:flex;align-items:center;justify-content:center;
   background:repeating-linear-gradient(135deg,rgba(242,179,61,.08) 0 10px,transparent 10px 20px),linear-gradient(160deg,#1C6170,#0B2A33);
@@ -393,11 +393,12 @@ const ROUNDS = {
       quote:'Đảng có vững, cách mệnh mới thành công, cũng như người cầm lái có vững thuyền mới chạy.', src:'Hồ Chí Minh, “Đường Kách mệnh” (1927)' },
 };
 const R3_QUESTION = 'Người cao tuổi ở địa phương bạn chưa biết dùng VNeID. Bạn đề xuất giải pháp gì?';
-// Round 3 "Ai đây?": a real public-domain photograph (Wikimedia Commons, "Ho Chi Minh - 1946 Portrait (cropped)"), no AI imagery
-const PZ_IMG = 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/Ho_Chi_Minh_-_1946_Portrait_%28cropped%29.jpg/960px-Ho_Chi_Minh_-_1946_Portrait_%28cropped%29.jpg';
-const PZ_CREDIT = 'Ảnh: Chủ tịch Hồ Chí Minh năm 1946 · Wikimedia Commons, phạm vi công cộng';
+// Round 3 "Ai đây?": a real public-domain photograph (Wikimedia Commons, "Portrait dated 1922 of Ho Chi Minh", young Nguyễn Ái Quốc), no AI imagery
+const PZ_IMG = 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/Portrait_dated_1922_of_Ho_Chi_Minh.jpg/960px-Portrait_dated_1922_of_Ho_Chi_Minh.jpg';
+const PZ_CREDIT = 'Ảnh: Nguyễn Ái Quốc (Chủ tịch Hồ Chí Minh) năm 1922 · Wikimedia Commons, phạm vi công cộng';
+const PZ_ALT = 'Nguyễn Ái Quốc, tức Chủ tịch Hồ Chí Minh, năm 1922';
 const PZ_DUR = 120;
-const PZ_MIN_TO_GUESS = 2;
+const PZ_MIN_TO_GUESS = 1;
 const PZ_QUESTIONS = [
   { q:'Nhân vật bí ẩn sinh năm 1890 ở tỉnh nào?', a:['Nghệ An','Hà Tĩnh','Thanh Hóa','Quảng Bình'], ok:0 },
   { q:'Năm 1911, nhân vật bí ẩn ra đi tìm đường cứu nước từ bến cảng nào?', a:['Bến cảng Hải Phòng','Bến Nhà Rồng','Cảng Đà Nẵng','Cảng Vân Đồn'], ok:1 },
@@ -1368,7 +1369,7 @@ function startHost(){
   };
   // ---- round 4 "Ai đây?" ----
   function pzFrame(withImage){
-    return h('div',{class:'pz-frame'}, withImage ? h('img',{src:PZ_IMG, alt:'Chủ tịch Hồ Chí Minh năm 1946', referrerpolicy:'no-referrer'}) : null,
+    return h('div',{class:'pz-frame'}, withImage ? h('img',{src:PZ_IMG, alt:PZ_ALT, referrerpolicy:'no-referrer'}) : null,
       ...(withImage ? [] : [1,2,3,4,5].map(n => h('div',{class:'pz-tile t' + n}, h('span',null,String(n))))));
   }
   function pzRows(limit){
@@ -1736,7 +1737,7 @@ function startPlayer(){
       case 'pz_end': {
         const pz = ST.PZ || { sol:{} }, mine = pz.sol && pz.sol[ME.pid];
         return { sig:'pze|' + (mine ? mine[2] : ''), build: () => [h('div',{class:'card', style:'text-align:center'},
-          h('div',{class:'pz-frame pz-mini'}, h('img',{src:PZ_IMG, alt:'Chủ tịch Hồ Chí Minh năm 1946', referrerpolicy:'no-referrer'})),
+          h('div',{class:'pz-frame pz-mini'}, h('img',{src:PZ_IMG, alt:PZ_ALT, referrerpolicy:'no-referrer'})),
           h('h1',{style:'margin-top:12px'}, h('span',null,'Lộ diện'), 'Chủ tịch Hồ Chí Minh'),
           mine ? h('p',{class:'won'}, 'Bạn đoán đúng sau ' + mine[1] + ' mảnh · ' + mine[2] + ' điểm.') : h('p',{class:'muted'},'Bạn chưa đoán kịp. Lần sau nhé!'),
           h('p',{class:'pz-credit'}, PZ_CREDIT))] };
@@ -1854,7 +1855,7 @@ function startPlayer(){
     if (mine){
       const rank = Object.values(pz.sol).filter(s => s[2] > mine[2]).length + 1;
       return { sig:'pz|solved|' + mine[2] + '|' + rank, build: () => [head,
-        h('div',{class:'card', style:'text-align:center'}, h('div',{class:'pz-frame pz-mini'}, h('img',{src:PZ_IMG, alt:'Chủ tịch Hồ Chí Minh năm 1946', referrerpolicy:'no-referrer'})),
+        h('div',{class:'card', style:'text-align:center'}, h('div',{class:'pz-frame pz-mini'}, h('img',{src:PZ_IMG, alt:PZ_ALT, referrerpolicy:'no-referrer'})),
           h('h2',{class:'won', style:'margin-top:12px'}, 'Chính xác! Chủ tịch Hồ Chí Minh'),
           h('p',null, 'Bạn đoán đúng sau ' + mine[1] + ' mảnh · ' + mine[2] + ' điểm · đang xếp hạng ' + rank + '.'),
           h('p',{class:'muted'},'Đừng tiết lộ đáp án cho các bạn khác nhé!'))] };
