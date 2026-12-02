@@ -141,8 +141,12 @@ body.host{overflow:hidden;font-size:clamp(14px,1.2vw,22px)}
 .res-row .ok{color:var(--jade);font-weight:800}
 .res-row .k{color:var(--rock);display:inline-flex;align-items:center;gap:.2em}
 
-.debrief{height:100%;display:grid;align-content:center;gap:3.5vh}
-.debrief .quote{font-family:var(--f-display);font-weight:800;font-size:clamp(2rem,3.6vw,3.8rem);line-height:1.02;max-width:26ch}
+.debrief{height:100%;display:grid;align-content:safe center;gap:2.2vh;overflow:auto;min-height:0}
+.debrief .quote{font-family:var(--f-display);font-weight:800;font-size:clamp(1.6rem,min(3vw,5.2vh),3.2rem);line-height:1.02;max-width:30ch;margin:0}
+.debrief .cmp{padding:.9em 1.3em}
+.debrief .cmp .num{font-size:clamp(2.2rem,min(4vw,7vh),4.4rem)}
+.debrief .lesson{font-size:1em}
+.debrief .lesson b{font-size:1.3em}
 .compare{display:grid;grid-template-columns:1fr 1fr;gap:2vw}
 .cmp{padding:1.2em 1.5em}
 .cmp h3{margin:0 0 .7em;font-size:1.1em;display:flex;align-items:center;gap:.5em}
@@ -373,7 +377,7 @@ const ROUNDS = {
       quote:'Đảng có vững, cách mệnh mới thành công, cũng như người cầm lái có vững thuyền mới chạy.', src:'Hồ Chí Minh, “Đường Kách mệnh” (1927)' },
 };
 const R3_QUESTION = 'Người cao tuổi ở địa phương bạn chưa biết dùng VNeID. Bạn đề xuất giải pháp gì?';
-// Round 4 "Ai đây?": a real public-domain photograph (Wikimedia Commons, "Ho Chi Minh - 1946 Portrait (cropped)"), no AI imagery
+// Round 3 "Ai đây?": a real public-domain photograph (Wikimedia Commons, "Ho Chi Minh - 1946 Portrait (cropped)"), no AI imagery
 const PZ_IMG = 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/Ho_Chi_Minh_-_1946_Portrait_%28cropped%29.jpg/960px-Ho_Chi_Minh_-_1946_Portrait_%28cropped%29.jpg';
 const PZ_CREDIT = 'Ảnh: Chủ tịch Hồ Chí Minh năm 1946 · Wikimedia Commons, phạm vi công cộng';
 const PZ_DUR = 120;
@@ -1060,7 +1064,7 @@ function startHost(){
   function siteUrl(){ return location.host + location.pathname.replace('index.html',''); }
   function qrSvg(text){ try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize:8, margin:1, scalable:true }); } catch(e){ return ''; } }
   const activeCount = () => Object.values(S.players).filter(active).length;
-  const PHASE_LABEL = { lobby:'Sảnh chờ', r1_rules:'Vòng 1', play:'Đang chơi', r_end:'Kết thúc vòng', r2_helm:'Vòng 2', debrief:'So sánh', r3_idea:'Vòng 3', r3_vote:'Bình chọn', r3_ai:'AI phân tích', r3_top:'Kết quả', pz_rules:'Vòng 4', pz_play:'Ai đây?', pz_end:'Lộ diện' };
+  const PHASE_LABEL = { lobby:'Sảnh chờ', r1_rules:'Vòng 1', play:'Đang chơi', r_end:'Kết thúc vòng', r2_helm:'Vòng 2', debrief:'So sánh', r3_idea:'Vòng 4', r3_vote:'Bình chọn', r3_ai:'AI phân tích', r3_top:'Kết quả', pz_rules:'Vòng 3', pz_play:'Ai đây?', pz_end:'Lộ diện' };
 
   function render(){
     const ok = downReady && upReady;
@@ -1109,17 +1113,18 @@ function startHost(){
           if (!pendingReset){ pendingReset = true; setTimeout(() => { pendingReset = false; queueRender(); }, 3000); queueRender(); return; }
           pendingReset = false; S = fresh(roomCode()); save(); stageKey = ''; connect(); dirty();
         }));
-        kids.push(G('Vòng 4: Ai đây?', () => go('pz_rules'), 'image'));
+        kids.push(G('Chơi riêng: Ai đây?', () => go('pz_rules'), 'image'));
         kids.push(h('div',{class:'spacer'}), P('Vòng 1', () => go('r1_rules')));
         break;
       case 'pz_rules':
-        kids.push(G('Sảnh', () => go('lobby'), 'back'), h('div',{class:'spacer'}), P('Bắt đầu · ' + PZ_DUR + ' giây', startPuzzle));
+        kids.push(S.res && S.res[2] ? G('So sánh hai vòng', () => go('debrief'), 'back') : G('Sảnh', () => go('lobby'), 'back'),
+          h('div',{class:'spacer'}), P('Bắt đầu · ' + PZ_DUR + ' giây', startPuzzle));
         break;
       case 'pz_play':
         kids.push(G('Thêm 15 giây', () => { S.endsAt += 15000; dirty(); }, 'plus'), h('div',{class:'spacer'}), P('Lộ diện', endPuzzle));
         break;
       case 'pz_end':
-        kids.push(h('span',{class:'hint'}, 'Cảm ơn thầy và các bạn đã lên thuyền cùng Nhóm 2.'), h('div',{class:'spacer'}));
+        kids.push(h('div',{class:'spacer'}), P('Vòng 4: Hoa tiêu số', () => go('r3_idea')));
         break;
       case 'r1_rules':
         kids.push(G('Sảnh', () => go('lobby'), 'back'), h('div',{class:'spacer'}), P('Ra khơi · ' + S.dur + ' giây', () => startRound(1)));
@@ -1135,10 +1140,10 @@ function startHost(){
         kids.push(G('Kết quả vòng 1', () => { S.round = 1; go('r_end'); }, 'back'), h('div',{class:'spacer'}), P('Ra khơi · ' + S.dur + ' giây', () => startRound(2)));
         break;
       case 'debrief':
-        kids.push(h('div',{class:'spacer'}), P('Vòng 3: Hoa tiêu số', () => go('r3_idea')));
+        kids.push(h('div',{class:'spacer'}), P('Vòng 3: Ai đây?', () => go('pz_rules')));
         break;
       case 'r3_idea':
-        kids.push(G('So sánh hai vòng', () => go('debrief'), 'back'), h('span',{class:'hint'}, 'Bấm vào một đèn để ẩn hoặc hiện ý kiến không phù hợp.'), h('div',{class:'spacer'}), P('Mở bình chọn', () => go('r3_vote')));
+        kids.push(G('Kết quả Ai đây?', () => go('pz_end'), 'back'), h('span',{class:'hint'}, 'Bấm vào một đèn để ẩn hoặc hiện ý kiến không phù hợp.'), h('div',{class:'spacer'}), P('Mở bình chọn', () => go('r3_vote')));
         break;
       case 'r3_vote':
         kids.push(G('Nhận thêm ý tưởng', () => go('r3_idea'), 'back'), h('span',{class:'hint'}, 'Bấm vào một ý tưởng để bỏ phiếu của bạn.'), h('div',{class:'spacer'}),
@@ -1148,7 +1153,7 @@ function startHost(){
         kids.push(G('Quay lại bình chọn', () => go('r3_vote'), 'back'), G('Chạy lại AI', runAI, 'spark'), h('div',{class:'spacer'}), P('Công bố theo phiếu bầu', () => go('r3_top')));
         break;
       case 'r3_top':
-        kids.push(h('div',{class:'spacer'}), P('Vòng 4: Ai đây?', () => go('pz_rules')));
+        kids.push(h('span',{class:'hint'}, 'Cảm ơn thầy và các bạn đã lên thuyền cùng Nhóm 2.'), h('div',{class:'spacer'}));
         break;
     }
     if (S.phase === 'lobby'){
@@ -1304,7 +1309,7 @@ function startHost(){
     build(){
       lanternEls.clear();
       return h('div',{class:'r3'},
-        h('div',{class:'r3-head'}, h('h1',{class:'display'}, h('span',null,'Vòng 3 · Hoa tiêu số'), R3_QUESTION),
+        h('div',{class:'r3-head'}, h('h1',{class:'display'}, h('span',null,'Vòng 4 · Hoa tiêu số'), R3_QUESTION),
           h('div',{class:'count'}, h('b',{id:'ideaCount'},'0'), 'đèn ý tưởng đã thả')),
         h('div',{class:'pond', id:'pond'}));
     },
@@ -1367,7 +1372,7 @@ function startHost(){
   VIEWS.pz_rules = {
     build(){
       return h('div',{class:'rules'},
-        h('section',null, h('h1',{class:'display'}, h('span',null,'Vòng 4'), 'Ai đây?'),
+        h('section',null, h('h1',{class:'display'}, h('span',null,'Vòng 3'), 'Ai đây?'),
           h('ol',null,
             h('li',null,'Trên máy của bạn có một bức ảnh bị che bởi 5 mảnh.'),
             h('li',null,'Chọn một mảnh, trả lời câu hỏi về “nhân vật bí ẩn”. Đúng thì mảnh đó lật ra.'),
@@ -1379,7 +1384,7 @@ function startHost(){
   VIEWS.pz_play = {
     build(){
       return h('div',{class:'race'},
-        h('div',{class:'race-head'}, h('h1',{class:'display'}, h('span',null,'Vòng 4'), 'Ai đây?'),
+        h('div',{class:'race-head'}, h('h1',{class:'display'}, h('span',null,'Vòng 3'), 'Ai đây?'),
           h('div',{class:'timer', id:'timer', role:'timer'}, String(PZ_DUR))),
         h('div',{class:'pz'}, h('section',{class:'pz-side'}, pzFrame(false)),
           h('section',{class:'pz-board'}, h('p',{class:'pz-sum', id:'pzSum'}), h('div',{class:'pz-list', id:'pzList'}))),
@@ -1617,7 +1622,7 @@ function startPlayer(){
           const ta = h('textarea',{id:'idea', maxlength:'140', placeholder:'Ví dụ: đoàn viên mở “quán cà phê số” cuối tuần, hướng dẫn tận tay từng bước…', oninput:e => { draft = e.target.value; }});
           ta.value = draft || (mine ? mine[2] : '');
           const status = h('p',{class:'err', hidden:true});
-          return [h('div',{class:'card'}, h('h2',null, h('span',null,'Vòng 3 · Hoa tiêu số'), R3_QUESTION),
+          return [h('div',{class:'card'}, h('h2',null, h('span',null,'Vòng 4 · Hoa tiêu số'), R3_QUESTION),
             h('div',{class:'field', style:'margin-top:12px'}, h('label',{for:'idea'},'Giải pháp của bạn, tối đa 140 ký tự'), ta),
             h('button',{class:'btn full', onclick:async e => {
               const btn = e.currentTarget, v = clean(ta.value, 140);
@@ -1637,7 +1642,7 @@ function startPlayer(){
           ...(ideas.length ? ideas.map(i => h('button',{class:'opt', 'aria-pressed': String(myVote === i[0]), onclick:() => { myVote = i[0]; sendUp({ t:'vote', i:i[0] }); render(true); }},
             i[2], h('small',null, ST.P[i[1]] ? ST.P[i[1]][0] : 'Ẩn danh'))) : [h('p',{class:'muted'},'Chưa có ý tưởng nào khác để bình chọn.')])] };
       }
-      case 'pz_rules': return { sig:'pzr', build: () => [h('div',{class:'card'}, h('h1',null, h('span',null,'Vòng 4'), 'Ai đây?'),
+      case 'pz_rules': return { sig:'pzr', build: () => [h('div',{class:'card'}, h('h1',null, h('span',null,'Vòng 3'), 'Ai đây?'),
         h('p',null,'Một bức ảnh bị che bởi 5 mảnh. Chọn mảnh, trả lời đúng câu hỏi về “nhân vật bí ẩn” để lật mảnh đó.'),
         h('p',null,'Lật được từ ' + PZ_MIN_TO_GUESS + ' mảnh là được đoán tên. Càng ít mảnh, càng nhanh thì càng nhiều điểm.'),
         h('div',{class:'rule-strip go'}, icon('image'), 'Chờ người dẫn bắt đầu'))] };
@@ -1757,7 +1762,7 @@ function startPlayer(){
   function pzView(){
     const st = pzState(), pz = ST.PZ || { sol:{} }, mine = pz.sol && pz.sol[ME.pid];
     const opened = st.open.filter(Boolean).length, locked = Date.now() < st.lockUntil;
-    const head = h('div',{class:'status'}, h('span',{class:'rnd'}, 'VÒNG 4'),
+    const head = h('div',{class:'status'}, h('span',{class:'rnd'}, 'VÒNG 3'),
       h('div',{class:'ppips', style:'grid-template-columns:repeat(5,1fr);max-width:120px'}, ...[0,1,2,3,4].map(i => h('i',{class: st.open[i] ? 'on' : ''}))),
       h('div',{class:'ptimer', id:'ptimer', role:'timer'}, String(Math.ceil(timeLeft()/1000))));
     if (mine){
